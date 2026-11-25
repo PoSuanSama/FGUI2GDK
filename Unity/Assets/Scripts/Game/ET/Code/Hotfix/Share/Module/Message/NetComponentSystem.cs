@@ -23,7 +23,7 @@ namespace ET
             self.AService.ReadCallback = self.OnRead;
             self.AService.ErrorCallback = self.OnError;
         }
-        
+
         [EntitySystem]
         private static void Update(this NetComponent self)
         {
@@ -79,7 +79,7 @@ namespace ET
             
             EventSystem.Instance.Invoke((long)self.IScene.SceneType, new NetComponentOnRead() {Session = session, Message = message});
         }
-        
+
         public static Session Create(this NetComponent self, IPEndPoint realIPEndPoint)
         {
             long channelId = NetServices.Instance.CreateConnectChannelId();
@@ -89,9 +89,7 @@ namespace ET
             {
                 session.AddComponent<SessionIdleCheckerComponent>();
             }
-            
             self.AService.Create(session.Id, session.RemoteAddress);
-
             return session;
         }
 
