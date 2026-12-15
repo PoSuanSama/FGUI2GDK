@@ -195,6 +195,7 @@
       <Asset Guid="f4ec271e525e14ca9927a07e6a2e153d" ResourceName="Res/Entity/PlayerBolt" />
       <Asset Guid="fd08a2edf7b64e96ad9f12e9083ec214" ResourceName="UI.FairyGUI" />
       <Asset Guid="fedd25a3c60e7ae499fc6efab9ee180b" ResourceName="Res/Entity/EnemyEngine" />
+      <Asset Guid="f676ff82187a5b24d97ce6ad90ddb85e" ResourceName="Auto/Launcher" />
     </Assets>
   </ResourceCollection>
 </UnityGameFramework>
