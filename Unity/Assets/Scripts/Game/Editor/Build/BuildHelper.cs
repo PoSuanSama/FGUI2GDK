@@ -93,10 +93,15 @@ namespace Game.Editor
             PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(buildTarget)), Il2CppCodeGeneration.OptimizeSpeed);
 #endif
             EditorSceneManager.OpenScene(EntryUtility.LauncherScenePath);
-            SerializedObject serializedObject = new SerializedObject(Object.FindFirstObjectByType<GameEntryLoader>());
-            serializedObject.FindProperty("m_DefaultGameEntryPrefab").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GameObject>(GameEntryLoader.GameEntryPrefabAssetPath);
-            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+            GameEntryLoader gameEntryLoader = Object.FindAnyObjectByType<GameEntryLoader>();
+            if (gameEntryLoader == null)
+            {
+                throw new GameFrameworkException("Can not find GameEntryLoader in launcher scene.");
+            }
+
+            gameEntryLoader.Refresh();
             EditorSceneManager.SaveOpenScenes();
+
             BuildReport buildReport = BuildPipeline.BuildPlayer(levels, locationPathName, buildTarget, BuildOptions.None);
             if (buildReport.summary.result != BuildResult.Succeeded)
             {
@@ -136,7 +141,7 @@ namespace Game.Editor
             }
 
             FileTool.CleanDirectory(targetPath);
-            string bundleFold = Path.Combine(ResourceBuildHelper.GetNewestBundlePath(), Platform.Windows.ToString());
+            string bundleFold = Path.Combine(ResourceBuildHelper.GetNewestBundlePath(), nameof(Platform.Windows));
             bundleFold = Utility.Path.GetRegularPath(bundleFold);
             FileTool.CopyDirectory(bundleFold, targetPath);
             Debug.Log($"src dir: {bundleFold}    target: {targetPath}");
@@ -156,7 +161,7 @@ namespace Game.Editor
             }
 
             FileTool.CleanDirectory(targetPath);
-            string bundleFold = Path.Combine(ResourceBuildHelper.GetNewestBundlePath(), Platform.Windows64.ToString());
+            string bundleFold = Path.Combine(ResourceBuildHelper.GetNewestBundlePath(), nameof(Platform.Windows64));
             bundleFold = Utility.Path.GetRegularPath(bundleFold);
             FileTool.CopyDirectory(bundleFold, targetPath);
             Debug.Log($"src dir: {bundleFold}    target: {targetPath}");
