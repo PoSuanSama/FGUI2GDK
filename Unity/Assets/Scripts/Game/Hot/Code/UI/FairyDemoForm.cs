@@ -35,6 +35,9 @@ namespace Game.Hot
 
             m_CheckCount = 0;
             m_View.OpenInventoryButton.onClick.Add(OnOpenInventoryButtonClick);
+            m_View.OpenSettingsButton.onClick.Add(OnOpenSettingsButtonClick);
+            m_View.OpenAchievementButton.onClick.Add(OnOpenAchievementButtonClick);
+            m_View.OpenHudButton.onClick.Add(OnOpenHudButtonClick);
             m_View.RefreshButton.onClick.Add(OnRefreshButtonClick);
             UpdateStatus("FairyGUI 资源包已就绪");
         }
@@ -50,6 +53,9 @@ namespace Game.Hot
             if (m_View != null)
             {
                 m_View.OpenInventoryButton.onClick.Remove(OnOpenInventoryButtonClick);
+                m_View.OpenSettingsButton.onClick.Remove(OnOpenSettingsButtonClick);
+                m_View.OpenAchievementButton.onClick.Remove(OnOpenAchievementButtonClick);
+                m_View.OpenHudButton.onClick.Remove(OnOpenHudButtonClick);
                 m_View.RefreshButton.onClick.Remove(OnRefreshButtonClick);
                 m_View = null;
                 m_LifetimeToken = default;
@@ -110,6 +116,66 @@ namespace Game.Hot
             catch (Exception exception)
             {
                 Log.Error("Failed to open FairyGUI inventory: {0}", exception);
+            }
+        }
+
+        private void OnOpenSettingsButtonClick()
+        {
+            OpenSettingsAsync(m_LifetimeToken).Forget();
+        }
+
+        private void OnOpenAchievementButtonClick()
+        {
+            OpenAchievementAsync(m_LifetimeToken).Forget();
+        }
+
+        private void OnOpenHudButtonClick()
+        {
+            OpenHudAsync(m_LifetimeToken).Forget();
+        }
+
+        private static async UniTaskVoid OpenSettingsAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await FairySettingsFlow.OpenAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Failed to open FairyGUI settings: {0}", exception);
+            }
+        }
+
+        private static async UniTaskVoid OpenAchievementAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await FairyAchievementFlow.OpenAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Failed to open FairyGUI achievement: {0}", exception);
+            }
+        }
+
+        private static async UniTaskVoid OpenHudAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await FairyHudFlow.OpenAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Failed to open FairyGUI combat HUD: {0}", exception);
             }
         }
 

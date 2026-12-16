@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="96,36" extention="Button">
+  <Button mode="Check" title="开关"/>
+  <controller name="button" pages="0,up,1,down,2,over,3,selectedOver,4,disabled,5,selectedDisabled" selected="0"/>
+  <displayList>
+    <graph id="tswoff" name="trackOff" xy="0,0" size="96,36" touchable="false" type="rect" lineSize="1" lineColor="#ff334155" fillColor="#ff111827">
+      <gearDisplay controller="button" pages="0,2,4"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="tswon" name="trackOn" xy="0,0" size="96,36" touchable="false" type="rect" lineSize="1" lineColor="#ff22d3ee" fillColor="#ff083344">
+      <gearDisplay controller="button" pages="1,3,5"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="tswover" name="hoverRing" xy="0,0" size="96,36" touchable="false" type="rect" lineSize="1" lineColor="#ff67e8f9" fillColor="#00000000">
+      <gearDisplay controller="button" pages="2,3"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="tswknoff" name="knobOff" xy="4,4" size="28,28" touchable="false" type="eclipse" lineSize="0" fillColor="#ff94a3b8">
+      <gearDisplay controller="button" pages="0,2,4"/>
+    </graph>
+    <graph id="tswknon" name="knobOn" xy="64,4" size="28,28" touchable="false" type="eclipse" lineSize="0" fillColor="#ff67e8f9">
+      <gearDisplay controller="button" pages="1,3,5"/>
+    </graph>
+  </displayList>
+</component>

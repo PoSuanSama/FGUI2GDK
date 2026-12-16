@@ -5,7 +5,7 @@
     "type": "Unity",
     "version": "5.0"
   },
-  "sourceHash": "807adb777823f78da20fcbab920622e459bec039c1d61ac9b597047d42abdf2f",
+  "sourceHash": "bd721f26d8ba96b406e3748b35499e9b4607d11dcb9fdce597209681a19f20ad",
   "contractHash": "ba6794173335c8b7164aa1dbf97511f400730b0110816fc5e0cad5e6deb17fa1",
   "packages": [
     {
@@ -13,7 +13,7 @@
       "name": "Package1",
       "dependencies": [],
       "descriptorAsset": "Assets/Res/UI/FairyGUI/Package1_fui.bytes",
-      "descriptorSha256": "315effdb6c9d37729916fb1f339ad2ffada6c8d089420c2faed71f37191c0b21",
+      "descriptorSha256": "d6bcc2a73b46473be98df95ef187ad5437a2c2f5934fe4d1c7c76a739bd0995a",
       "runtimeAssets": [
         {
           "path": "Assets/Res/UI/FairyGUI/Package1_strings_ChineseSimplified.xml",

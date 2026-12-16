@@ -34,6 +34,12 @@ namespace Game.Editor
         private const string FairyInventoryOverlayDescriptorAsset =
             "Assets/Res/UI/FairyGUI/FairyInventoryOverlayForm.json";
         private const int FairyInventoryOverlayUIId = 106;
+        private const string FairySettingsDescriptorAsset = "Assets/Res/UI/FairyGUI/FairySettingsForm.json";
+        private const int FairySettingsUIId = 108;
+        private const string FairyAchievementDescriptorAsset = "Assets/Res/UI/FairyGUI/FairyAchievementForm.json";
+        private const int FairyAchievementUIId = 109;
+        private const string FairyHudDescriptorAsset = "Assets/Res/UI/FairyGUI/FairyHudForm.json";
+        private const int FairyHudUIId = 110;
 
         [AgentCallable("Switch GDK to GameHot mode through the repository's Define Symbol menu.", 60)]
         public static void SwitchToGameHot()
@@ -268,6 +274,238 @@ namespace Game.Editor
                     $"FairyGUI refresh click did not increment the generated binding counter. " +
                     $"Before={beforeCount}, after='{checkCountText.text}'.");
             }
+        }
+
+        [AgentCallable("Open the FairyGUI settings form (108) in PlayMode and verify controller paging, check toggles and click-to-set volume bars.", 60)]
+        public static async UniTask OpenFairySettingsForm()
+        {
+            FairyUIForm form = await OpenFairyExtensionFormAsync(
+                FairySettingsDescriptorAsset,
+                FairySettingsUIId,
+                "Game.FairyGUI.Package1.UISettingsView");
+
+            GComponent view = form.View;
+            Controller page = view.GetController("page");
+            if (page == null || page.pageCount != 3)
+            {
+                throw new InvalidOperationException("FairyGUI settings form is missing its three-page controller.");
+            }
+
+            GButton autoSaveToggle = view.GetChild("autoSaveToggle") as GButton;
+            GButton audioTab = view.GetChild("audioTab") as GButton;
+            GSlider masterVolumeSlider = view.GetChild("masterVolumeBar") as GSlider;
+            GTextField masterVolumeValue = view.GetChild("masterVolumeValue") as GTextField;
+            GTextField actionCountText = view.GetChild("actionCountText") as GTextField;
+            if (autoSaveToggle == null || audioTab == null || masterVolumeSlider == null ||
+                masterVolumeValue == null || actionCountText == null)
+            {
+                throw new InvalidOperationException("FairyGUI settings form could not locate its generated binding members.");
+            }
+
+            double originalVolume = masterVolumeSlider.value;
+            bool beforeSelected = autoSaveToggle.selected;
+            autoSaveToggle.onClick.Call();
+            if (autoSaveToggle.selected == beforeSelected)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI settings toggle did not flip: was {beforeSelected}, now {autoSaveToggle.selected}.");
+            }
+
+            if (!string.Equals(actionCountText.text, "1 次操作", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI settings action counter did not advance: '{actionCountText.text}'.");
+            }
+
+            masterVolumeSlider.value = 42;
+            masterVolumeSlider.onChanged.Call();
+            if (!string.Equals(masterVolumeValue.text, "42", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI settings slider did not drive the model: '{masterVolumeValue.text}'.");
+            }
+
+            GObject grip = masterVolumeSlider.GetChild("grip");
+            if (grip == null)
+            {
+                throw new InvalidOperationException("FairyGUI settings slider is missing its grip child.");
+            }
+
+            int expectedGripX = Mathf.RoundToInt(Mathf.Clamp(
+                0.42f * masterVolumeSlider.width - grip.width * 0.5f,
+                0f,
+                masterVolumeSlider.width - grip.width));
+            if (Mathf.Abs(grip.x - expectedGripX) > 2)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI settings slider grip did not follow the value: expected {expectedGripX}, found {grip.x}.");
+            }
+
+            audioTab.onClick.Call();
+            if (page.selectedIndex != 1)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI settings controller did not switch to the audio page: {page.selectedIndex}.");
+            }
+
+            masterVolumeSlider.value = originalVolume;
+            masterVolumeSlider.onChanged.Call();
+        }
+
+        [AgentCallable("Open the FairyGUI achievement form (109) in PlayMode and verify the filter controller and pooled list population.", 60)]
+        public static async UniTask OpenFairyAchievementForm()
+        {
+            FairyUIForm form = await OpenFairyExtensionFormAsync(
+                FairyAchievementDescriptorAsset,
+                FairyAchievementUIId,
+                "Game.FairyGUI.Package1.UIAchievementView");
+
+            GComponent view = form.View;
+            Controller filter = view.GetController("filter");
+            if (filter == null || filter.pageCount != 3)
+            {
+                throw new InvalidOperationException("FairyGUI achievement form is missing its filter controller.");
+            }
+
+            GList list = view.GetChild("achievementList") as GList;
+            GTextField percentText = view.GetChild("overallPercentText") as GTextField;
+            GTextField doneCountText = view.GetChild("doneCountText") as GTextField;
+            if (list == null || percentText == null || doneCountText == null)
+            {
+                throw new InvalidOperationException("FairyGUI achievement form could not locate its generated binding members.");
+            }
+
+            if (list.scrollPane == null)
+            {
+                throw new InvalidOperationException("FairyGUI achievement list is not scrollable (overflow must be scroll).");
+            }
+
+            if (!list.isVirtual)
+            {
+                throw new InvalidOperationException("FairyGUI achievement list is not a virtual list.");
+            }
+
+            if (list.numItems != 100)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI achievement list did not load 100 Luban rows: {list.numItems}.");
+            }
+
+            list.scrollPane.posY = 400f;
+            if (list.scrollPane.posY <= 0f)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI achievement list did not scroll: posY={list.scrollPane.posY}, content={list.scrollPane.contentHeight}.");
+            }
+
+            list.scrollPane.posY = 0f;
+
+            int allCount = list.numItems;
+            GButton filterDoneButton = view.GetChild("filterDoneButton") as GButton;
+            if (filterDoneButton == null)
+            {
+                throw new InvalidOperationException("FairyGUI achievement form is missing the done filter button.");
+            }
+
+            filterDoneButton.onClick.Call();
+            if (filter.selectedIndex != 2)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI achievement filter did not switch to done: {filter.selectedIndex}.");
+            }
+
+            if (list.numItems >= allCount)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI achievement done filter did not narrow the list: all={allCount}, done={list.numItems}.");
+            }
+
+            if (string.IsNullOrEmpty(percentText.text) || string.IsNullOrEmpty(doneCountText.text))
+            {
+                throw new InvalidOperationException("FairyGUI achievement overview was not refreshed.");
+            }
+
+            GButton filterAllButton = view.GetChild("filterAllButton") as GButton;
+            if (filterAllButton == null)
+            {
+                throw new InvalidOperationException("FairyGUI achievement form is missing the all filter button.");
+            }
+
+            filterAllButton.onClick.Call();
+            if (list.numItems != allCount)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI achievement all filter did not restore the list: all={allCount}, current={list.numItems}.");
+            }
+        }
+
+        [AgentCallable("Open the FairyGUI combat HUD (110) in PlayMode and verify the full-screen overlay and driven bar members.", 60)]
+        public static async UniTask OpenFairyHudForm()
+        {
+            FairyUIForm form = await OpenFairyExtensionFormAsync(
+                FairyHudDescriptorAsset,
+                FairyHudUIId,
+                "Game.FairyGUI.Package1.UIHudView");
+
+            GComponent view = form.View;
+            GProgressBar hpBar = view.GetChild("hpBar") as GProgressBar;
+            GTextField hpText = view.GetChild("hpText") as GTextField;
+            GTextField waveTitle = view.GetChild("waveTitle") as GTextField;
+            GComponent skillSlot0 = view.GetChild("skillSlot0") as GComponent;
+            if (hpBar == null || hpText == null || waveTitle == null || skillSlot0 == null)
+            {
+                throw new InvalidOperationException("FairyGUI combat HUD could not locate its generated binding members.");
+            }
+
+            if (!hpText.text.Contains("/"))
+            {
+                throw new InvalidOperationException($"FairyGUI combat HUD hp text is malformed: '{hpText.text}'.");
+            }
+
+            if (hpBar.value <= 0)
+            {
+                throw new InvalidOperationException("FairyGUI combat HUD hp bar was not driven by the presenter.");
+            }
+
+            if (string.IsNullOrEmpty(waveTitle.text))
+            {
+                throw new InvalidOperationException("FairyGUI combat HUD wave title is empty.");
+            }
+
+            if (!form.Descriptor.FullScreen)
+            {
+                throw new InvalidOperationException("FairyGUI combat HUD must be a full-screen overlay form.");
+            }
+        }
+
+        private static async UniTask<FairyUIForm> OpenFairyExtensionFormAsync(
+            string descriptorAsset,
+            int uiId,
+            string expectedViewType)
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                throw new InvalidOperationException("FairyGUI extension form smoke test requires PlayMode.");
+            }
+
+            FairyUIForm existing = FairyUIManager.Instance.GetUIForm(descriptorAsset);
+            if (existing == null)
+            {
+                existing = await FairyUIManager.Instance.OpenFairyUIFormAsync(uiId, null);
+            }
+
+            if (existing == null)
+            {
+                throw new InvalidOperationException($"FairyUIManager rejected FairyGUI form {uiId}.");
+            }
+
+            if (existing.View == null || existing.View.GetType().FullName != expectedViewType)
+            {
+                throw new InvalidOperationException(
+                    $"FairyGUI form {uiId} did not expose '{expectedViewType}', found '{existing.View?.GetType().FullName}'.");
+            }
+
+            return existing;
         }
 
         [AgentCallable("Validate FairyGUI package pin/warm lifecycle.", 180)]

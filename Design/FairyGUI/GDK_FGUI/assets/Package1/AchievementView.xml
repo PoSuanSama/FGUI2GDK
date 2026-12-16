@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1280,720">
+  <controller name="filter" pages="0,all,1,active,2,done" selected="0"/>
+  <displayList>
+    <graph id="acbg" name="background" xy="0,0" size="1280,720" touchable="false" type="rect" lineSize="0" fillColor="#ff090f18">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="actop" name="topbar" xy="0,0" size="1280,82" touchable="false" type="rect" lineSize="0" fillColor="#ff111c2b">
+      <relation target="" sidePair="width-width"/>
+    </graph>
+    <graph id="acaccent" name="accent" xy="42,23" size="4,36" touchable="false" type="rect" lineSize="0" fillColor="#ff34d399"/>
+    <text id="actitle" name="title" xy="62,20" size="420,34" fontSize="26" color="#fff8fafc" autoSize="none" bold="true" singleLine="true" text="成就殿堂"/>
+    <text id="acsub" name="subtitle" xy="62,52" size="560,20" fontSize="12" color="#ff94a3b8" autoSize="none" singleLine="true" text="GList 虚拟列表 / 进度条 / 分类筛选 / 数据驱动"/>
+    <component id="acclose" name="closeButton" src="i20a7" fileName="ActionButton.xml" xy="1116,21" size="120,40">
+      <Button title="返回"/>
+    </component>
+    <graph id="acov" name="overviewPanel" xy="32,106" size="268,566" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#ff0d1622"/>
+    <text id="acovtitle" name="overviewTitle" xy="56,126" size="220,24" fontSize="13" color="#ff67e8f9" autoSize="none" bold="true" singleLine="true" text="总进度"/>
+    <text id="acovpct" name="overallPercentText" xy="56,158" size="220,64" fontSize="44" color="#ff34d399" autoSize="none" bold="true" singleLine="true" text="0%"/>
+    <text id="acovcnt" name="overallCountText" xy="56,232" size="220,20" fontSize="12" color="#ff94a3b8" autoSize="none" singleLine="true" text="已完成 0 / 共 0"/>
+    <graph id="acovdiv" name="overviewDivider" xy="56,266" size="220,1" touchable="false" type="rect" lineSize="0" fillColor="#ff334155"/>
+    <component id="acovbar" name="overallBar" src="pgt01" fileName="ProgressTrack.xml" xy="56,286" size="220,8"/>
+    <text id="acst1k" name="doneLabel" xy="56,320" size="120,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="已完成"/>
+    <text id="acst1v" name="doneCountText" xy="176,320" size="100,20" fontSize="13" color="#ff6ee7b7" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="0"/>
+    <text id="acst2k" name="activeLabel" xy="56,352" size="120,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="进行中"/>
+    <text id="acst2v" name="activeCountText" xy="176,352" size="100,20" fontSize="13" color="#fffbbf24" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="0"/>
+    <text id="acst3k" name="lockedLabel" xy="56,384" size="120,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="未解锁"/>
+    <text id="acst3v" name="lockedCountText" xy="176,384" size="100,20" fontSize="13" color="#ff64748b" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="0"/>
+    <graph id="acovdiv2" name="overviewDivider2" xy="56,424" size="220,1" touchable="false" type="rect" lineSize="0" fillColor="#ff334155"/>
+    <text id="acrewk" name="rewardLabel" xy="56,442" size="220,20" fontSize="11" color="#ff64748b" autoSize="none" singleLine="true" text="累计成就点"/>
+    <text id="acrewv" name="rewardValueText" xy="56,464" size="220,32" fontSize="22" color="#fffbbf24" autoSize="none" bold="true" singleLine="true" text="0"/>
+    <text id="acovhint" name="overviewHint" xy="56,560" size="220,60" fontSize="11" color="#ff475569" leading="6" autoSize="none" text="进度条宽度由业务代码按比例设置，列表条目从对象池复用。"/>
+    <graph id="accontent" name="contentPanel" xy="316,106" size="932,566" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#ff101a27"/>
+    <component id="acf0" name="filterAllButton" src="i20a6" fileName="CategoryTabButton.xml" xy="340,126" size="120,40">
+      <Button title="全部" selected="true"/>
+    </component>
+    <component id="acf1" name="filterActiveButton" src="i20a6" fileName="CategoryTabButton.xml" xy="468,126" size="120,40">
+      <Button title="进行中"/>
+    </component>
+    <component id="acf2" name="filterDoneButton" src="i20a6" fileName="CategoryTabButton.xml" xy="596,126" size="120,40">
+      <Button title="已完成"/>
+    </component>
+    <text id="acstatus" name="statusText" xy="852,134" size="372,24" fontSize="12" color="#fffbbf24" align="right" vAlign="middle" autoSize="none" singleLine="true" text="0 项"/>
+    <list id="aclist" name="achievementList" xy="340,182" size="884,466" layout="single_column" overflow="scroll" lineGap="10" defaultItem="ui://oozeu71hach02"/>
+  </displayList>
+</component>

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "uiId": 110,
+  "csName": "FairyHudForm",
+  "uiAssetName": "FairyGUI/FairyHudForm",
+  "uiGroupName": "Pop",
+  "allowMultiInstance": false,
+  "pauseCoveredUIForm": false,
+  "fullScreen": true,
+  "packageId": "oozeu71h",
+  "packageName": "Package1",
+  "componentId": "hud01",
+  "componentName": "HudView",
+  "bindingType": "Game.FairyGUI.Package1.UIHudView",
+  "dependencies": []
+}

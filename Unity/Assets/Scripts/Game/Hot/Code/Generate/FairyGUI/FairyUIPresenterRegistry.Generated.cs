@@ -19,6 +19,9 @@ namespace Game.Hot
                 { UIFormId.FairyItemDetailForm, static () => new global::Game.Hot.FairyItemDetailForm() },
                 { UIFormId.FairyInventoryOverlayForm, static () => new global::Game.Hot.FairyInventoryOverlayForm() },
                 { UIFormId.FairyRuntimeInspectorForm, static () => new global::Game.Hot.FairyRuntimeInspectorForm() },
+                { UIFormId.FairySettingsForm, static () => new global::Game.Hot.FairySettingsForm() },
+                { UIFormId.FairyAchievementForm, static () => new global::Game.Hot.FairyAchievementForm() },
+                { UIFormId.FairyHudForm, static () => new global::Game.Hot.FairyHudForm() },
             };
         }
     }

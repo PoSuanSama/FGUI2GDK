@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "uiId": 108,
+  "csName": "FairySettingsForm",
+  "uiAssetName": "FairyGUI/FairySettingsForm",
+  "uiGroupName": "Default",
+  "allowMultiInstance": false,
+  "pauseCoveredUIForm": false,
+  "fullScreen": false,
+  "packageId": "oozeu71h",
+  "packageName": "Package1",
+  "componentId": "set01",
+  "componentName": "SettingsView",
+  "bindingType": "Game.FairyGUI.Package1.UISettingsView",
+  "dependencies": []
+}

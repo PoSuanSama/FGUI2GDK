@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "uiId": 109,
+  "csName": "FairyAchievementForm",
+  "uiAssetName": "FairyGUI/FairyAchievementForm",
+  "uiGroupName": "Default",
+  "allowMultiInstance": false,
+  "pauseCoveredUIForm": false,
+  "fullScreen": false,
+  "packageId": "oozeu71h",
+  "packageName": "Package1",
+  "componentId": "ach01",
+  "componentName": "AchievementView",
+  "bindingType": "Game.FairyGUI.Package1.UIAchievementView",
+  "dependencies": []
+}

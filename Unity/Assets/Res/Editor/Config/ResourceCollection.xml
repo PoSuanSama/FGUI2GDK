@@ -94,6 +94,7 @@
       <Asset Guid="1ab4013f822a3e649ba2f77830ffa153" ResourceName="Res/Mesh/prop_asteroid_01" />
       <Asset Guid="1abfbe65a6e3c034cb43df1cff7317cb" ResourceName="Luban" />
       <Asset Guid="1b4bad6cea5a94611b21f9757fe41444" ResourceName="Res/Material/fx_enemyShip_engines_mat" />
+      <Asset Guid="1b6cd6ed62ff5bc41b5414224993a9da" ResourceName="GameHot.Luban" />
       <Asset Guid="1b7ff0b4a36b5624f994a70368469bb9" ResourceName="GameHot.Code" />
       <Asset Guid="1be4472894949437694aead55c6da60f" ResourceName="Res/Sound/weapon_enemy" />
       <Asset Guid="1cfe02ffd0b74854ea5bcd1a3c63ac3c" ResourceName="Res/Material/part_blast_mat" />
@@ -108,6 +109,7 @@
       <Asset Guid="3455fe69f7ddc4604b95bf9b0a1e88d7" ResourceName="Res/Entity/PlayerExplosion" />
       <Asset Guid="35873d32bd9653646965a7c982451ecc" ResourceName="UI.FairyGUI" />
       <Asset Guid="3b2cf932bb1a2c443b08823ec2dc17e0" ResourceName="GameHot.Luban" />
+      <Asset Guid="3b41403800d22a646abf4da98244f141" ResourceName="UI.FairyGUI" />
       <Asset Guid="3be3fac3611f4584695662c4889f722d" ResourceName="Res/UI/UISprite/Common" />
       <Asset Guid="3dc7455402dfa462b89a4bbd513955e9" ResourceName="Res/Sound/explosion_asteroid" />
       <Asset Guid="3ec74aa98d7b1ba4599726fc79459c3c" ResourceName="Luban" />
@@ -184,7 +186,9 @@
       <Asset Guid="e82837c9099f69a48b48fc44eb8d119d" ResourceName="Res/UI/UISprite/Common" />
       <Asset Guid="e830964cdb85ff3429bca484c16bab44" ResourceName="Res/UI/UISound/select" />
       <Asset Guid="e85864330b68dde498dcb6e8711815d3" ResourceName="Res/UI/UISprite/Common" />
+      <Asset Guid="ea56f0bad1647ff438b25c628017a634" ResourceName="UI.FairyGUI" />
       <Asset Guid="f1833b4cd407d8e408a62b46185431ff" ResourceName="Luban" />
+      <Asset Guid="f1cf3e261f672464ea6745f765b6003d" ResourceName="UI.FairyGUI" />
       <Asset Guid="f2f4df0b7211e4c42a5638273525d8ee" ResourceName="Res/UI/UISprite/Common" />
       <Asset Guid="f36c72c738c55f741afcd674a0b1245f" ResourceName="Res/Material/vehicle_playerShip_glass_mat" />
       <Asset Guid="f438a72a91e1c3c4a9ced40888ffec96" ResourceName="Res/UI/UISprite/Icon" />

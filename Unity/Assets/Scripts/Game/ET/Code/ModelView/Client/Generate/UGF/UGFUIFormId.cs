@@ -38,5 +38,20 @@ namespace ET.Client
         /// 对话框
         /// </summary>
         public const int DialogForm = 1;
+
+        /// <summary>
+        /// FairyGUI设置界面
+        /// </summary>
+        public const int FairySettingsForm = 108;
+
+        /// <summary>
+        /// FairyGUI成就界面
+        /// </summary>
+        public const int FairyAchievementForm = 109;
+
+        /// <summary>
+        /// FairyGUI战斗HUD覆盖层
+        /// </summary>
+        public const int FairyHudForm = 110;
     }
 }

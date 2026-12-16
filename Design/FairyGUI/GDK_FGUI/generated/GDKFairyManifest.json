@@ -5,14 +5,14 @@
     "type": "Unity",
     "version": "5.0"
   },
-  "sourceHash": "807adb777823f78da20fcbab920622e459bec039c1d61ac9b597047d42abdf2f",
+  "sourceHash": "bd721f26d8ba96b406e3748b35499e9b4607d11dcb9fdce597209681a19f20ad",
   "contractHash": "ba6794173335c8b7164aa1dbf97511f400730b0110816fc5e0cad5e6deb17fa1",
   "packages": [
     {
       "id": "oozeu71h",
       "name": "Package1",
       "file": "assets/Package1/package.xml",
-      "hash": "6fc0a314c16c9c2decb49e8875e7a1dd5ed40342949a7db08f554facba365a05",
+      "hash": "af8ab538bd27ab5a79632e38be3bf7173f3d41c820008178204e1cc8c28fa0c4",
       "dependencies": [],
       "resources": [
         {
@@ -22,7 +22,7 @@
           "path": "/",
           "exported": true,
           "file": "assets/Package1/MainView.xml",
-          "hash": "fd6101285e94b800ecd0c7cb8e5400816b06a8beab5059676fbe0c4f0f6c9469",
+          "hash": "3e8ddeb717a11ec3c460c98c7af21e7102cb4e753a205b0605961eeee4a27ec5",
           "members": [
             {
               "id": "accent",
@@ -120,6 +120,27 @@
               "name": "metricsPanel",
               "type": "GGraph",
               "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "navach",
+              "name": "openAchievementButton",
+              "type": "GButton",
+              "src": "i20a7",
+              "pkg": ""
+            },
+            {
+              "id": "navhud",
+              "name": "openHudButton",
+              "type": "GButton",
+              "src": "i20a7",
+              "pkg": ""
+            },
+            {
+              "id": "navset",
+              "name": "openSettingsButton",
+              "type": "GButton",
+              "src": "i20a7",
               "pkg": ""
             },
             {
@@ -350,6 +371,301 @@
         },
         {
           "type": "component",
+          "id": "ach01",
+          "name": "AchievementView.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/AchievementView.xml",
+          "hash": "37d51c7350ceaeb3983b4583fd23dddc14fdc170064bb4f1fac9471e0a8e5031",
+          "members": [
+            {
+              "id": "acaccent",
+              "name": "accent",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acbg",
+              "name": "background",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acclose",
+              "name": "closeButton",
+              "type": "GButton",
+              "src": "i20a7",
+              "pkg": ""
+            },
+            {
+              "id": "accontent",
+              "name": "contentPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acf0",
+              "name": "filterAllButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "acf1",
+              "name": "filterActiveButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "acf2",
+              "name": "filterDoneButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "aclist",
+              "name": "achievementList",
+              "type": "GList",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acov",
+              "name": "overviewPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovbar",
+              "name": "overallBar",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "acovcnt",
+              "name": "overallCountText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovdiv",
+              "name": "overviewDivider",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovdiv2",
+              "name": "overviewDivider2",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovhint",
+              "name": "overviewHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovpct",
+              "name": "overallPercentText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acovtitle",
+              "name": "overviewTitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acrewk",
+              "name": "rewardLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acrewv",
+              "name": "rewardValueText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst1k",
+              "name": "doneLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst1v",
+              "name": "doneCountText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst2k",
+              "name": "activeLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst2v",
+              "name": "activeCountText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst3k",
+              "name": "lockedLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acst3v",
+              "name": "lockedCountText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acstatus",
+              "name": "statusText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "acsub",
+              "name": "subtitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "actitle",
+              "name": "title",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "actop",
+              "name": "topbar",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "ach02",
+          "name": "AchievementItem.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/AchievementItem.xml",
+          "hash": "39d7719b277b7f61b80de738f04fc5272174f1c34a1d0a880d66d01c80ddf89a",
+          "members": [
+            {
+              "id": "achbadge",
+              "name": "badge",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achdesc",
+              "name": "achDesc",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achdown",
+              "name": "down",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achglyph",
+              "name": "badgeGlyph",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achname",
+              "name": "achName",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achover",
+              "name": "over",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achpb",
+              "name": "progress",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "achpercent",
+              "name": "percentText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achreward",
+              "name": "rewardText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achstatus",
+              "name": "statusText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "achup",
+              "name": "up",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
           "id": "btn01",
           "name": "RefreshButton.xml",
           "path": "/",
@@ -381,6 +697,199 @@
             {
               "id": "btntitle",
               "name": "title",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "hud01",
+          "name": "HudView.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/HudView.xml",
+          "hash": "19b758d8da7c9731f4ebe0804ef27ef2828a03759f34e87d1fd4e1bdf55a129c",
+          "members": [
+            {
+              "id": "hudexpb",
+              "name": "expBar",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "hudexpl",
+              "name": "expLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudhint",
+              "name": "hintText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudhpb",
+              "name": "hpBar",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "hudhpl",
+              "name": "hpLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudhpx",
+              "name": "hpText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlevel",
+              "name": "playerLevel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog",
+              "name": "logPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog1",
+              "name": "logLine1",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog2",
+              "name": "logLine2",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog3",
+              "name": "logLine3",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog4",
+              "name": "logLine4",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlog5",
+              "name": "logLine5",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudlogtitle",
+              "name": "logTitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudmpb",
+              "name": "mpBar",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "hudmpl",
+              "name": "mpLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudname",
+              "name": "playerName",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudplayer",
+              "name": "playerPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudskill0",
+              "name": "skillSlot0",
+              "type": "GButton",
+              "src": "skl01",
+              "pkg": ""
+            },
+            {
+              "id": "hudskill1",
+              "name": "skillSlot1",
+              "type": "GButton",
+              "src": "skl01",
+              "pkg": ""
+            },
+            {
+              "id": "hudskill2",
+              "name": "skillSlot2",
+              "type": "GButton",
+              "src": "skl01",
+              "pkg": ""
+            },
+            {
+              "id": "hudskill3",
+              "name": "skillSlot3",
+              "type": "GButton",
+              "src": "skl01",
+              "pkg": ""
+            },
+            {
+              "id": "hudstop",
+              "name": "stopButton",
+              "type": "GButton",
+              "src": "i20a7",
+              "pkg": ""
+            },
+            {
+              "id": "hudwave",
+              "name": "wavePanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "hudwaveb",
+              "name": "waveBar",
+              "type": "GProgressBar",
+              "src": "pgt01",
+              "pkg": ""
+            },
+            {
+              "id": "hudwavetitle",
+              "name": "waveTitle",
               "type": "GTextField",
               "src": "",
               "pkg": ""
@@ -812,6 +1321,31 @@
         },
         {
           "type": "component",
+          "id": "pgt01",
+          "name": "ProgressTrack.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/ProgressTrack.xml",
+          "hash": "b12dcbcebedc155d2a97445b9fb60a8600320919f4ddb8e6cfe70d275120a67a",
+          "members": [
+            {
+              "id": "pgbar",
+              "name": "bar",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "pgtrack",
+              "name": "track",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
           "id": "q84t8",
           "name": "RuntimeInspectorView.xml",
           "path": "/",
@@ -824,6 +1358,637 @@
               "name": "closeButton",
               "type": "GButton",
               "src": "std89",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "set01",
+          "name": "SettingsView.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/SettingsView.xml",
+          "hash": "7810bd68acc30eeda38ae90484b6262c856d4d9bcd7a4b797f246c6ab0542512",
+          "members": [
+            {
+              "id": "setaccent",
+              "name": "accent",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setaction",
+              "name": "actionCountText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setbg",
+              "name": "background",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setclose",
+              "name": "closeButton",
+              "type": "GButton",
+              "src": "i20a7",
+              "pkg": ""
+            },
+            {
+              "id": "setcontent",
+              "name": "contentPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnav",
+              "name": "categoryPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavdesc",
+              "name": "categoryDesc",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavdiv",
+              "name": "categoryDivider",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavhint",
+              "name": "categoryHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavlabel",
+              "name": "controllerLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavpage",
+              "name": "controllerPageText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setnavtitle",
+              "name": "categoryTitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0d1",
+              "name": "generalDivider1",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0d2",
+              "name": "generalDivider2",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0d3",
+              "name": "generalDivider3",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0en",
+              "name": "languageEnButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp0hint",
+              "name": "generalHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0l1",
+              "name": "languageLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0l2",
+              "name": "autoSaveLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0l3",
+              "name": "motionLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0l4",
+              "name": "guideLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp0t1",
+              "name": "autoSaveToggle",
+              "type": "GButton",
+              "src": "tg101",
+              "pkg": ""
+            },
+            {
+              "id": "setp0t2",
+              "name": "motionToggle",
+              "type": "GButton",
+              "src": "tg101",
+              "pkg": ""
+            },
+            {
+              "id": "setp0t3",
+              "name": "guideToggle",
+              "type": "GButton",
+              "src": "tg101",
+              "pkg": ""
+            },
+            {
+              "id": "setp0zh",
+              "name": "languageZhButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp0zhtw",
+              "name": "languageZhTwButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp1b1",
+              "name": "masterVolumeBar",
+              "type": "GSlider",
+              "src": "vol01",
+              "pkg": ""
+            },
+            {
+              "id": "setp1b2",
+              "name": "sfxVolumeBar",
+              "type": "GSlider",
+              "src": "vol01",
+              "pkg": ""
+            },
+            {
+              "id": "setp1d1",
+              "name": "audioDivider1",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1d2",
+              "name": "audioDivider2",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1hint",
+              "name": "audioHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1l1",
+              "name": "masterVolumeLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1l2",
+              "name": "sfxVolumeLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1l3",
+              "name": "muteLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1t1",
+              "name": "muteToggle",
+              "type": "GButton",
+              "src": "tg101",
+              "pkg": ""
+            },
+            {
+              "id": "setp1v1",
+              "name": "masterVolumeValue",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp1v2",
+              "name": "sfxVolumeValue",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2b1",
+              "name": "brightnessBar",
+              "type": "GSlider",
+              "src": "vol01",
+              "pkg": ""
+            },
+            {
+              "id": "setp2d1",
+              "name": "videoDivider1",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2d2",
+              "name": "videoDivider2",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2high",
+              "name": "qualityHighButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp2hint",
+              "name": "videoHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2l1",
+              "name": "qualityLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2l2",
+              "name": "vsyncLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2l3",
+              "name": "brightnessLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setp2low",
+              "name": "qualityLowButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp2mid",
+              "name": "qualityMidButton",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "setp2t1",
+              "name": "vsyncToggle",
+              "type": "GButton",
+              "src": "tg101",
+              "pkg": ""
+            },
+            {
+              "id": "setp2v1",
+              "name": "brightnessValue",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setpdiv",
+              "name": "pageDivider",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setpsub",
+              "name": "pageSubtitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setptitle",
+              "name": "pageTitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr1k",
+              "name": "summaryLanguageLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr1v",
+              "name": "summaryLanguage",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr2k",
+              "name": "summaryMasterLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr2v",
+              "name": "summaryMaster",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr3k",
+              "name": "summarySfxLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr3v",
+              "name": "summarySfx",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr4k",
+              "name": "summaryMuteLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr4v",
+              "name": "summaryMute",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr5k",
+              "name": "summaryQualityLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr5v",
+              "name": "summaryQuality",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr6k",
+              "name": "summaryVsyncLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr6v",
+              "name": "summaryVsync",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr7k",
+              "name": "summaryBrightnessLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr7v",
+              "name": "summaryBrightness",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr8k",
+              "name": "summaryPageLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setr8v",
+              "name": "summaryPage",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsub",
+              "name": "subtitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsum",
+              "name": "summaryPanel",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsumdiv",
+              "name": "summaryDivider",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsumdiv2",
+              "name": "summaryDivider2",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsumhint",
+              "name": "summaryHint",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsumstat",
+              "name": "summaryStatLabel",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "setsumtitle",
+              "name": "summaryTitle",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "settab0",
+              "name": "generalTab",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "settab1",
+              "name": "audioTab",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "settab2",
+              "name": "videoTab",
+              "type": "GButton",
+              "src": "i20a6",
+              "pkg": ""
+            },
+            {
+              "id": "settitle",
+              "name": "title",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "settop",
+              "name": "topbar",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "skl01",
+          "name": "SkillSlot.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/SkillSlot.xml",
+          "hash": "c2de851a298126bc5522a0735a9ff7810c7c46a8c00c0d5aefb769d980ca1f5a",
+          "members": [
+            {
+              "id": "sklcd",
+              "name": "cooldownText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklframe",
+              "name": "up",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklglyph",
+              "name": "skillGlyph",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklicon",
+              "name": "iconBlock",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklkey",
+              "name": "hotkeyText",
+              "type": "GTextField",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklmask",
+              "name": "cooldownMask",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "sklover",
+              "name": "over",
+              "type": "GGraph",
+              "src": "",
               "pkg": ""
             }
           ]
@@ -869,6 +2034,84 @@
               "id": "n4_std8",
               "name": "icon",
               "type": "GLoader",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "tg101",
+          "name": "ToggleSwitch.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/ToggleSwitch.xml",
+          "hash": "dfea69b2b81d4cd48f17cc66983abc0b86c1def594e8c78f4a3978bb4955051f",
+          "members": [
+            {
+              "id": "tswknoff",
+              "name": "knobOff",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "tswknon",
+              "name": "knobOn",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "tswoff",
+              "name": "trackOff",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "tswon",
+              "name": "trackOn",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "tswover",
+              "name": "hoverRing",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            }
+          ]
+        },
+        {
+          "type": "component",
+          "id": "vol01",
+          "name": "VolumeBar.xml",
+          "path": "/",
+          "exported": true,
+          "file": "assets/Package1/VolumeBar.xml",
+          "hash": "a0baad6d068b48b7d67911160160929b0d1e45745f2d0031b45755f0b4b3a6d0",
+          "members": [
+            {
+              "id": "volbar",
+              "name": "bar",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "volgrip",
+              "name": "grip",
+              "type": "GGraph",
+              "src": "",
+              "pkg": ""
+            },
+            {
+              "id": "voltrack",
+              "name": "track",
+              "type": "GGraph",
               "src": "",
               "pkg": ""
             }

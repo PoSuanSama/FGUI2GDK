@@ -20,6 +20,7 @@ public partial class TablesComponent
     public DTThruster DTThruster { private set; get; }
     public DTWeapon DTWeapon { private set; get; }
     public DTInventory DTInventory { private set; get; }
+    public DTAchievement DTAchievement { private set; get; }
     private System.Collections.Generic.Dictionary<string, IDataTable> _tables;
     public System.Collections.Generic.IEnumerable<IDataTable> DataTables => _tables.Values;
     public IDataTable GetDataTable(string tableName) => _tables.TryGetValue(tableName, out var v) ? v : null;
@@ -28,8 +29,8 @@ public partial class TablesComponent
     {
         TablesMemory.BeginRecord();
 
-        _tables = new System.Collections.Generic.Dictionary<string, IDataTable>();
-        var loadTasks = new System.Collections.Generic.List<Cysharp.Threading.Tasks.UniTask>();
+        _tables = new System.Collections.Generic.Dictionary<string, IDataTable>(8);
+        var loadTasks = new System.Collections.Generic.List<Cysharp.Threading.Tasks.UniTask>(8);
 
         DTOneConfig = new DTOneConfig(() => loader("dtoneconfig"));
         loadTasks.Add(DTOneConfig.LoadAsync());
@@ -52,6 +53,9 @@ public partial class TablesComponent
         DTInventory = new DTInventory(() => loader("dtinventory"));
         loadTasks.Add(DTInventory.LoadAsync());
         _tables.Add("DTInventory", DTInventory);
+        DTAchievement = new DTAchievement(() => loader("dtachievement"));
+        loadTasks.Add(DTAchievement.LoadAsync());
+        _tables.Add("DTAchievement", DTAchievement);
 
         await Cysharp.Threading.Tasks.UniTask.WhenAll(loadTasks);
 
@@ -69,6 +73,7 @@ public partial class TablesComponent
         DTThruster.ResolveRef(this);
         DTWeapon.ResolveRef(this);
         DTInventory.ResolveRef(this);
+        DTAchievement.ResolveRef(this);
         PostResolveRef();
     }
 

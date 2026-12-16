@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="340,28" extention="Slider">
+  <Slider/>
+  <displayList>
+    <graph id="voltrack" name="track" xy="0,10" size="340,8" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <relation target="" sidePair="width-width"/>
+    </graph>
+    <graph id="volbar" name="bar" xy="0,10" size="340,8" touchable="false" type="rect" lineSize="0" fillColor="#ff22d3ee"/>
+    <graph id="volgrip" name="grip" xy="163,7" size="14,14" type="eclipse" lineSize="0" fillColor="#ff67e8f9"/>
+  </displayList>
+</component>

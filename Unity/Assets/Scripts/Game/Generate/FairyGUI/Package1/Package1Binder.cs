@@ -9,14 +9,22 @@ namespace Game.FairyGUI.Package1
         public static void BindAll()
         {
             UIObjectFactory.SetPackageItemExtension(UIMainView.URL, typeof(UIMainView));
+            UIObjectFactory.SetPackageItemExtension(UIAchievementView.URL, typeof(UIAchievementView));
+            UIObjectFactory.SetPackageItemExtension(UIAchievementItem.URL, typeof(UIAchievementItem));
             UIObjectFactory.SetPackageItemExtension(UIRefreshButton.URL, typeof(UIRefreshButton));
+            UIObjectFactory.SetPackageItemExtension(UIHudView.URL, typeof(UIHudView));
             UIObjectFactory.SetPackageItemExtension(UIInventoryView.URL, typeof(UIInventoryView));
             UIObjectFactory.SetPackageItemExtension(UIItemDetailWindow.URL, typeof(UIItemDetailWindow));
             UIObjectFactory.SetPackageItemExtension(UIInventoryOverlayView.URL, typeof(UIInventoryOverlayView));
             UIObjectFactory.SetPackageItemExtension(UIInventoryItem.URL, typeof(UIInventoryItem));
             UIObjectFactory.SetPackageItemExtension(UICategoryTabButton.URL, typeof(UICategoryTabButton));
             UIObjectFactory.SetPackageItemExtension(UIActionButton.URL, typeof(UIActionButton));
+            UIObjectFactory.SetPackageItemExtension(UIProgressTrack.URL, typeof(UIProgressTrack));
             UIObjectFactory.SetPackageItemExtension(UIRuntimeInspectorView.URL, typeof(UIRuntimeInspectorView));
+            UIObjectFactory.SetPackageItemExtension(UISettingsView.URL, typeof(UISettingsView));
+            UIObjectFactory.SetPackageItemExtension(UISkillSlot.URL, typeof(UISkillSlot));
+            UIObjectFactory.SetPackageItemExtension(UIToggleSwitch.URL, typeof(UIToggleSwitch));
+            UIObjectFactory.SetPackageItemExtension(UIVolumeBar.URL, typeof(UIVolumeBar));
             UIObjectFactory.SetPackageItemExtension(UIDialog.URL, typeof(UIDialog));
         }
     }

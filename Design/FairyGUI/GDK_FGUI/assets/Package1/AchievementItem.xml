@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="884,88" extention="Button">
+  <Button title="成就"/>
+  <controller name="button" pages="0,up,1,down,2,over,3,selectedOver" selected="0"/>
+  <displayList>
+    <graph id="achup" name="up" xy="0,0" size="884,88" touchable="false" type="rect" lineSize="1" lineColor="#ff334155" fillColor="#ff101a27">
+      <gearDisplay controller="button" pages="0"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="achover" name="over" xy="0,0" size="884,88" touchable="false" type="rect" lineSize="1" lineColor="#ff22d3ee" fillColor="#ff123044">
+      <gearDisplay controller="button" pages="2"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="achdown" name="down" xy="0,0" size="884,88" touchable="false" type="rect" lineSize="1" lineColor="#ff34d399" fillColor="#ff0f3b35">
+      <gearDisplay controller="button" pages="1"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="achbadge" name="badge" xy="16,16" size="56,56" touchable="false" type="rect" lineSize="1" lineColor="#ff334155" fillColor="#ff0d1622"/>
+    <text id="achglyph" name="badgeGlyph" xy="16,16" size="56,56" fontSize="22" color="#ff67e8f9" align="center" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="◆"/>
+    <text id="achname" name="achName" xy="88,18" size="500,26" fontSize="16" color="#fff8fafc" autoSize="none" bold="true" singleLine="true" text="成就名称"/>
+    <text id="achdesc" name="achDesc" xy="88,46" size="540,20" fontSize="12" color="#ff94a3b8" autoSize="none" singleLine="true" text="成就描述"/>
+    <component id="achpb" name="progress" src="pgt01" fileName="ProgressTrack.xml" xy="88,68" size="548,6"/>
+    <text id="achpercent" name="percentText" xy="644,60" size="64,20" fontSize="12" color="#ff6ee7b7" align="right" autoSize="none" bold="true" singleLine="true" text="0%"/>
+    <text id="achstatus" name="statusText" xy="740,18" size="128,24" fontSize="12" color="#fffbbf24" align="right" autoSize="none" bold="true" singleLine="true" text="进行中"/>
+    <text id="achreward" name="rewardText" xy="740,46" size="128,20" fontSize="11" color="#ff64748b" align="right" autoSize="none" singleLine="true" text="奖励 x0"/>
+  </displayList>
+</component>

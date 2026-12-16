@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1280,720">
+  <controller name="page" pages="0,general,1,audio,2,video" selected="0"/>
+  <displayList>
+    <graph id="setbg" name="background" xy="0,0" size="1280,720" touchable="false" type="rect" lineSize="0" fillColor="#ff090f18">
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="settop" name="topbar" xy="0,0" size="1280,82" touchable="false" type="rect" lineSize="0" fillColor="#ff111c2b">
+      <relation target="" sidePair="width-width"/>
+    </graph>
+    <graph id="setaccent" name="accent" xy="42,23" size="4,36" touchable="false" type="rect" lineSize="0" fillColor="#ff22d3ee"/>
+    <text id="settitle" name="title" xy="62,20" size="420,34" fontSize="26" color="#fff8fafc" autoSize="none" bold="true" singleLine="true" text="系统设置"/>
+    <text id="setsub" name="subtitle" xy="62,52" size="520,20" fontSize="12" color="#ff94a3b8" autoSize="none" singleLine="true" text="开关 / 音量条 / 分段选择 / Controller 分页"/>
+    <component id="setclose" name="closeButton" src="i20a7" fileName="ActionButton.xml" xy="1116,21" size="120,40">
+      <Button title="返回"/>
+    </component>
+    <graph id="setnav" name="categoryPanel" xy="32,106" size="200,566" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#ff0d1622"/>
+    <text id="setnavtitle" name="categoryTitle" xy="48,126" size="168,24" fontSize="13" color="#ff67e8f9" autoSize="none" bold="true" singleLine="true" text="设置分类"/>
+    <component id="settab0" name="generalTab" src="i20a6" fileName="CategoryTabButton.xml" xy="48,166" size="168,44">
+      <Button title="通用" selected="true"/>
+    </component>
+    <component id="settab1" name="audioTab" src="i20a6" fileName="CategoryTabButton.xml" xy="48,222" size="168,44">
+      <Button title="音频"/>
+    </component>
+    <component id="settab2" name="videoTab" src="i20a6" fileName="CategoryTabButton.xml" xy="48,278" size="168,44">
+      <Button title="画面"/>
+    </component>
+    <graph id="setnavdiv" name="categoryDivider" xy="48,344" size="168,1" touchable="false" type="rect" lineSize="0" fillColor="#ff334155"/>
+    <text id="setnavlabel" name="controllerLabel" xy="48,360" size="168,20" fontSize="11" color="#ff64748b" autoSize="none" singleLine="true" text="当前 Controller 页"/>
+    <text id="setnavpage" name="controllerPageText" xy="48,384" size="168,28" fontSize="16" color="#ff34d399" autoSize="none" bold="true" singleLine="true" text="general"/>
+    <text id="setnavdesc" name="categoryDesc" xy="48,424" size="168,80" fontSize="11" color="#ff64748b" leading="6" autoSize="none" text="切换分类由 Controller 驱动，页面元素通过 GearDisplay 显隐。"/>
+    <text id="setnavhint" name="categoryHint" xy="48,600" size="168,40" fontSize="11" color="#ff475569" leading="6" autoSize="none" text="设置保存在内存中，重新打开界面即恢复默认值。"/>
+    <graph id="setcontent" name="contentPanel" xy="248,106" size="700,566" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#ff101a27"/>
+    <text id="setptitle" name="pageTitle" xy="272,128" size="420,28" fontSize="17" color="#fff8fafc" autoSize="none" bold="true" singleLine="true" text="通用设置">
+      <gearText controller="page" values="通用设置|音频设置|画面设置"/>
+    </text>
+    <text id="setpsub" name="pageSubtitle" xy="272,158" size="560,20" fontSize="12" color="#ff94a3b8" autoSize="none" singleLine="true" text="语言与交互偏好">
+      <gearText controller="page" values="语言与交互偏好|音量条支持点击定位|画质预设与显示选项"/>
+    </text>
+    <graph id="setpdiv" name="pageDivider" xy="272,190" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b"/>
+
+    <text id="setp0l1" name="languageLabel" xy="272,214" size="300,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="界面语言">
+      <gearDisplay controller="page" pages="0"/>
+    </text>
+    <component id="setp0zh" name="languageZhButton" src="i20a6" fileName="CategoryTabButton.xml" xy="272,248" size="108,38">
+      <gearDisplay controller="page" pages="0"/>
+      <Button title="简体" selected="true"/>
+    </component>
+    <component id="setp0zhtw" name="languageZhTwButton" src="i20a6" fileName="CategoryTabButton.xml" xy="388,248" size="108,38">
+      <gearDisplay controller="page" pages="0"/>
+      <Button title="繁体"/>
+    </component>
+    <component id="setp0en" name="languageEnButton" src="i20a6" fileName="CategoryTabButton.xml" xy="504,248" size="108,38">
+      <gearDisplay controller="page" pages="0"/>
+      <Button title="English"/>
+    </component>
+    <graph id="setp0d1" name="generalDivider1" xy="272,306" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="0"/>
+    </graph>
+    <text id="setp0l2" name="autoSaveLabel" xy="272,330" size="500,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="自动保存进度">
+      <gearDisplay controller="page" pages="0"/>
+    </text>
+    <component id="setp0t1" name="autoSaveToggle" src="tg101" fileName="ToggleSwitch.xml" xy="828,326" size="96,36">
+      <gearDisplay controller="page" pages="0"/>
+      <Button selected="true"/>
+    </component>
+    <graph id="setp0d2" name="generalDivider2" xy="272,382" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="0"/>
+    </graph>
+    <text id="setp0l3" name="motionLabel" xy="272,406" size="500,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="界面动效提示">
+      <gearDisplay controller="page" pages="0"/>
+    </text>
+    <component id="setp0t2" name="motionToggle" src="tg101" fileName="ToggleSwitch.xml" xy="828,402" size="96,36">
+      <gearDisplay controller="page" pages="0"/>
+      <Button selected="true"/>
+    </component>
+    <graph id="setp0d3" name="generalDivider3" xy="272,458" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="0"/>
+    </graph>
+    <text id="setp0l4" name="guideLabel" xy="272,482" size="500,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="首次启动显示引导">
+      <gearDisplay controller="page" pages="0"/>
+    </text>
+    <component id="setp0t3" name="guideToggle" src="tg101" fileName="ToggleSwitch.xml" xy="828,478" size="96,36">
+      <gearDisplay controller="page" pages="0"/>
+      <Button/>
+    </component>
+    <text id="setp0hint" name="generalHint" xy="272,560" size="652,20" fontSize="12" color="#ff475569" align="center" autoSize="none" singleLine="true" text="开关使用 Button 的 Check 模式，音量条使用原生 Slider 扩展。">
+      <gearDisplay controller="page" pages="0"/>
+    </text>
+
+    <text id="setp1l1" name="masterVolumeLabel" xy="272,214" size="300,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="主音量">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+    <component id="setp1b1" name="masterVolumeBar" src="vol01" fileName="VolumeBar.xml" xy="272,246" size="340,28">
+      <gearDisplay controller="page" pages="1"/>
+    </component>
+    <text id="setp1v1" name="masterVolumeValue" xy="628,250" size="60,24" fontSize="14" color="#fffbbf24" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="80">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+    <graph id="setp1d1" name="audioDivider1" xy="272,300" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="1"/>
+    </graph>
+    <text id="setp1l2" name="sfxVolumeLabel" xy="272,324" size="300,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="音效音量">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+    <component id="setp1b2" name="sfxVolumeBar" src="vol01" fileName="VolumeBar.xml" xy="272,356" size="340,28">
+      <gearDisplay controller="page" pages="1"/>
+    </component>
+    <text id="setp1v2" name="sfxVolumeValue" xy="628,360" size="60,24" fontSize="14" color="#fffbbf24" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="65">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+    <graph id="setp1d2" name="audioDivider2" xy="272,410" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="1"/>
+    </graph>
+    <text id="setp1l3" name="muteLabel" xy="272,434" size="500,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="全局静音">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+    <component id="setp1t1" name="muteToggle" src="tg101" fileName="ToggleSwitch.xml" xy="828,430" size="96,36">
+      <gearDisplay controller="page" pages="1"/>
+      <Button/>
+    </component>
+    <text id="setp1hint" name="audioHint" xy="272,560" size="652,20" fontSize="12" color="#ff475569" align="center" autoSize="none" singleLine="true" text="拖动滑块，或点击轨道任意位置直接设定数值。">
+      <gearDisplay controller="page" pages="1"/>
+    </text>
+
+    <text id="setp2l1" name="qualityLabel" xy="272,214" size="300,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="画质预设">
+      <gearDisplay controller="page" pages="2"/>
+    </text>
+    <component id="setp2low" name="qualityLowButton" src="i20a6" fileName="CategoryTabButton.xml" xy="272,248" size="108,38">
+      <gearDisplay controller="page" pages="2"/>
+      <Button title="低"/>
+    </component>
+    <component id="setp2mid" name="qualityMidButton" src="i20a6" fileName="CategoryTabButton.xml" xy="388,248" size="108,38">
+      <gearDisplay controller="page" pages="2"/>
+      <Button title="中" selected="true"/>
+    </component>
+    <component id="setp2high" name="qualityHighButton" src="i20a6" fileName="CategoryTabButton.xml" xy="504,248" size="108,38">
+      <gearDisplay controller="page" pages="2"/>
+      <Button title="高"/>
+    </component>
+    <graph id="setp2d1" name="videoDivider1" xy="272,306" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="2"/>
+    </graph>
+    <text id="setp2l2" name="vsyncLabel" xy="272,330" size="500,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="垂直同步">
+      <gearDisplay controller="page" pages="2"/>
+    </text>
+    <component id="setp2t1" name="vsyncToggle" src="tg101" fileName="ToggleSwitch.xml" xy="828,326" size="96,36">
+      <gearDisplay controller="page" pages="2"/>
+      <Button selected="true"/>
+    </component>
+    <graph id="setp2d2" name="videoDivider2" xy="272,382" size="652,1" touchable="false" type="rect" lineSize="0" fillColor="#ff1e293b">
+      <gearDisplay controller="page" pages="2"/>
+    </graph>
+    <text id="setp2l3" name="brightnessLabel" xy="272,406" size="300,24" fontSize="13" color="#ff94a3b8" vAlign="middle" autoSize="none" singleLine="true" text="界面亮度">
+      <gearDisplay controller="page" pages="2"/>
+    </text>
+    <component id="setp2b1" name="brightnessBar" src="vol01" fileName="VolumeBar.xml" xy="272,438" size="340,28">
+      <gearDisplay controller="page" pages="2"/>
+    </component>
+    <text id="setp2v1" name="brightnessValue" xy="628,442" size="60,24" fontSize="14" color="#fffbbf24" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="90">
+      <gearDisplay controller="page" pages="2"/>
+    </text>
+    <text id="setp2hint" name="videoHint" xy="272,560" size="652,20" fontSize="12" color="#ff475569" align="center" autoSize="none" singleLine="true" text="画质与垂直同步只写入演示配置，不改变真实渲染管线。">
+      <gearDisplay controller="page" pages="2"/>
+    </text>
+
+    <graph id="setsum" name="summaryPanel" xy="964,106" size="284,566" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#ff0d1622"/>
+    <text id="setsumtitle" name="summaryTitle" xy="988,128" size="236,24" fontSize="13" color="#fffbbf24" autoSize="none" bold="true" singleLine="true" text="当前配置"/>
+    <graph id="setsumdiv" name="summaryDivider" xy="988,160" size="236,1" touchable="false" type="rect" lineSize="0" fillColor="#ff334155"/>
+    <text id="setr1k" name="summaryLanguageLabel" xy="988,178" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="语言"/>
+    <text id="setr1v" name="summaryLanguage" xy="1108,178" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="简体"/>
+    <text id="setr2k" name="summaryMasterLabel" xy="988,216" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="主音量"/>
+    <text id="setr2v" name="summaryMaster" xy="1108,216" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="80"/>
+    <text id="setr3k" name="summarySfxLabel" xy="988,254" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="音效音量"/>
+    <text id="setr3v" name="summarySfx" xy="1108,254" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="65"/>
+    <text id="setr4k" name="summaryMuteLabel" xy="988,292" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="静音"/>
+    <text id="setr4v" name="summaryMute" xy="1108,292" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="关"/>
+    <text id="setr5k" name="summaryQualityLabel" xy="988,330" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="画质"/>
+    <text id="setr5v" name="summaryQuality" xy="1108,330" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="中"/>
+    <text id="setr6k" name="summaryVsyncLabel" xy="988,368" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="垂直同步"/>
+    <text id="setr6v" name="summaryVsync" xy="1108,368" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="开"/>
+    <text id="setr7k" name="summaryBrightnessLabel" xy="988,406" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="亮度"/>
+    <text id="setr7v" name="summaryBrightness" xy="1108,406" size="116,20" fontSize="12" color="#fff8fafc" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="90"/>
+    <text id="setr8k" name="summaryPageLabel" xy="988,444" size="110,20" fontSize="11" color="#ff64748b" vAlign="middle" autoSize="none" singleLine="true" text="当前页"/>
+    <text id="setr8v" name="summaryPage" xy="1108,444" size="116,20" fontSize="12" color="#ff67e8f9" align="right" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="general"/>
+    <graph id="setsumdiv2" name="summaryDivider2" xy="988,486" size="236,1" touchable="false" type="rect" lineSize="0" fillColor="#ff334155"/>
+    <text id="setsumstat" name="summaryStatLabel" xy="988,502" size="236,20" fontSize="11" color="#ff64748b" autoSize="none" singleLine="true" text="交互统计"/>
+    <text id="setaction" name="actionCountText" xy="988,524" size="236,26" fontSize="15" color="#ff34d399" autoSize="none" bold="true" singleLine="true" text="0 次操作"/>
+    <text id="setsumhint" name="summaryHint" xy="988,590" size="236,44" fontSize="11" color="#ff475569" leading="6" autoSize="none" text="所有数值实时写入本面板，用于验证数据绑定与 GearDisplay 协同。"/>
+  </displayList>
+</component>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="72,72" extention="Button">
+  <Button title="技能"/>
+  <controller name="button" pages="0,up,1,down,2,over,3,selectedOver" selected="0"/>
+  <displayList>
+    <graph id="sklframe" name="up" xy="0,0" size="72,72" touchable="false" type="rect" lineSize="1" lineColor="#ff334155" fillColor="#ff0d1622">
+      <gearDisplay controller="button" pages="0,1,3"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="sklover" name="over" xy="0,0" size="72,72" touchable="false" type="rect" lineSize="1" lineColor="#ff22d3ee" fillColor="#ff123044">
+      <gearDisplay controller="button" pages="2"/>
+      <relation target="" sidePair="width-width,height-height"/>
+    </graph>
+    <graph id="sklicon" name="iconBlock" xy="8,8" size="56,56" touchable="false" type="rect" lineSize="0" fillColor="#ff164e63"/>
+    <text id="sklglyph" name="skillGlyph" xy="8,8" size="56,56" fontSize="22" color="#ff67e8f9" align="center" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="Q"/>
+    <graph id="sklmask" name="cooldownMask" xy="8,8" size="56,0" touchable="false" type="rect" lineSize="0" fillColor="#cc020617"/>
+    <text id="sklcd" name="cooldownText" xy="8,8" size="56,56" fontSize="18" color="#ffffffff" align="center" vAlign="middle" autoSize="none" bold="true" singleLine="true" text=""/>
+    <text id="sklkey" name="hotkeyText" xy="52,52" size="16,16" fontSize="10" color="#ff94a3b8" align="right" vAlign="bottom" autoSize="none" singleLine="true" text="Q"/>
+  </displayList>
+</component>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component size="1280,720" opaque="false">
+  <displayList>
+    <graph id="hudwave" name="wavePanel" xy="490,104" size="300,64" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#e60d1622"/>
+    <text id="hudwavetitle" name="waveTitle" xy="490,114" size="300,24" fontSize="16" color="#fff8fafc" align="center" autoSize="none" bold="true" singleLine="true" text="第 1 波 / 共 5 波"/>
+    <component id="hudwaveb" name="waveBar" src="pgt01" fileName="ProgressTrack.xml" xy="514,146" size="252,4"/>
+    <component id="hudstop" name="stopButton" src="i20a7" fileName="ActionButton.xml" xy="1116,600" size="120,40">
+      <Button title="结束战斗"/>
+    </component>
+    <graph id="hudplayer" name="playerPanel" xy="32,540" size="440,148" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#e60d1622"/>
+    <text id="hudname" name="playerName" xy="52,556" size="260,24" fontSize="15" color="#fff8fafc" autoSize="none" bold="true" singleLine="true" text="冒险者"/>
+    <text id="hudlevel" name="playerLevel" xy="52,580" size="260,18" fontSize="11" color="#ff67e8f9" autoSize="none" singleLine="true" text="LV. 12  ·  剑士"/>
+    <text id="hudhpl" name="hpLabel" xy="52,606" size="28,16" fontSize="10" color="#ff64748b" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="HP"/>
+    <component id="hudhpb" name="hpBar" src="pgt01" fileName="ProgressTrack.xml" xy="84,608" size="360,14"/>
+    <text id="hudhpx" name="hpText" xy="84,608" size="360,14" fontSize="10" color="#fff8fafc" align="center" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="1000 / 1000"/>
+    <text id="hudmpl" name="mpLabel" xy="52,634" size="28,16" fontSize="10" color="#ff64748b" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="MP"/>
+    <component id="hudmpb" name="mpBar" src="pgt01" fileName="ProgressTrack.xml" xy="84,636" size="360,10"/>
+    <text id="hudexpl" name="expLabel" xy="52,658" size="28,14" fontSize="10" color="#ff64748b" vAlign="middle" autoSize="none" bold="true" singleLine="true" text="EXP"/>
+    <component id="hudexpb" name="expBar" src="pgt01" fileName="ProgressTrack.xml" xy="84,660" size="360,6"/>
+    <component id="hudskill0" name="skillSlot0" src="skl01" fileName="SkillSlot.xml" xy="478,596" size="72,72">
+      <Button title="斩击"/>
+    </component>
+    <component id="hudskill1" name="skillSlot1" src="skl01" fileName="SkillSlot.xml" xy="562,596" size="72,72">
+      <Button title="突刺"/>
+    </component>
+    <component id="hudskill2" name="skillSlot2" src="skl01" fileName="SkillSlot.xml" xy="646,596" size="72,72">
+      <Button title="旋风"/>
+    </component>
+    <component id="hudskill3" name="skillSlot3" src="skl01" fileName="SkillSlot.xml" xy="730,596" size="72,72">
+      <Button title="终结"/>
+    </component>
+    <graph id="hudlog" name="logPanel" xy="1000,300" size="248,240" touchable="false" type="rect" lineSize="1" lineColor="#ff243447" fillColor="#e60d1622"/>
+    <text id="hudlogtitle" name="logTitle" xy="1020,318" size="208,20" fontSize="12" color="#ff67e8f9" autoSize="none" bold="true" singleLine="true" text="战斗日志"/>
+    <text id="hudlog1" name="logLine1" xy="1020,348" size="208,22" fontSize="11" color="#ffcbd5e1" autoSize="none" singleLine="true" text=""/>
+    <text id="hudlog2" name="logLine2" xy="1020,374" size="208,22" fontSize="11" color="#ffcbd5e1" autoSize="none" singleLine="true" text=""/>
+    <text id="hudlog3" name="logLine3" xy="1020,400" size="208,22" fontSize="11" color="#ffcbd5e1" autoSize="none" singleLine="true" text=""/>
+    <text id="hudlog4" name="logLine4" xy="1020,426" size="208,22" fontSize="11" color="#ffcbd5e1" autoSize="none" singleLine="true" text=""/>
+    <text id="hudlog5" name="logLine5" xy="1020,452" size="208,22" fontSize="11" color="#ffcbd5e1" autoSize="none" singleLine="true" text=""/>
+    <text id="hudhint" name="hintText" xy="1000,552" size="248,36" fontSize="10" color="#ff475569" leading="5" autoSize="none" text="HUD 是 fullScreen 覆盖窗体，由 OnUpdate 每帧驱动血条与技能冷却。"/>
+  </displayList>
+</component>

@@ -81,3 +81,7 @@ replay_pid*.log
 
 # 本地智能体记忆（会话上下文，不入库）
 .workbuddy-ai/
+
+# FairyGUI Agent Bridge 运行时队列与 Editor 插件安装副本（由 External/fgui-agent-bridge 同步生成）
+Design/FairyGUI/GDK_FGUI/.agent/
+Design/FairyGUI/GDK_FGUI/plugins/

@@ -60,21 +60,21 @@ namespace Game.Hot
         /// 重新打开可省去 UIPackage.AddPackage 与纹理重建。
         /// 默认空，由业务按需填写；常驻会占用内存，不要放低频界面。
         /// </summary>
-        private static readonly string[] WarmPackages = Array.Empty<string>();
+        private static readonly string[] warmPackages = Array.Empty<string>();
 
         private static async UniTaskVoid WarmPackagesAsync()
         {
-            for (int i = 0; i < WarmPackages.Length; i++)
+            for (int i = 0; i < warmPackages.Length; i++)
             {
                 try
                 {
-                    await FairyUIManager.Instance.WarmPackageAsync(WarmPackages[i]);
+                    await FairyUIManager.Instance.WarmPackageAsync(warmPackages[i]);
                 }
                 catch (Exception exception)
                 {
                     Log.Warning(
                         "Failed to warm FairyGUI package '{0}': {1}",
-                        WarmPackages[i],
+                        warmPackages[i],
                         exception);
                 }
             }

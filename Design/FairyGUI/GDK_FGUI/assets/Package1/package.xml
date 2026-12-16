@@ -12,6 +12,14 @@
     <component id="q84t8" name="RuntimeInspectorView.xml" path="/" exported="true"/>
     <component id="std89" name="RuntimeInspectorCloseButton.xml" path="/"/>
     <component id="yih6a" name="Dialog.xml" path="/" exported="true"/>
+    <component id="set01" name="SettingsView.xml" path="/" exported="true"/>
+    <component id="tg101" name="ToggleSwitch.xml" path="/" exported="true"/>
+    <component id="vol01" name="VolumeBar.xml" path="/" exported="true"/>
+    <component id="ach01" name="AchievementView.xml" path="/" exported="true"/>
+    <component id="ach02" name="AchievementItem.xml" path="/" exported="true"/>
+    <component id="hud01" name="HudView.xml" path="/" exported="true"/>
+    <component id="skl01" name="SkillSlot.xml" path="/" exported="true"/>
+    <component id="pgt01" name="ProgressTrack.xml" path="/" exported="true"/>
   </resources>
   <publish name="Package1" genCode="true"/>
 </packageDescription>
