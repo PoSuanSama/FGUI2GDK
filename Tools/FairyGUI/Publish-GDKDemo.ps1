@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$AgentExecutable,
+    [string]$EditorExecutable = $env:FAIRYGUI_EDITOR_PATH,
     [string]$SourceProjectPath = (Join-Path $PSScriptRoot '../../Design/FairyGUI/GDK_FGUI'),
     [string]$EditorProjectPath = 'D:\Unity\Project\GDK_FGUI',
     [string]$PackageName = 'Package1',
@@ -154,6 +155,8 @@ $manifestPath = Join-Path $sourceRoot 'generated/GDKFairyManifest.json'
 $syncScript = Join-Path $PSScriptRoot 'Sync-GDKDemoToEditor.ps1'
 $validator = Join-Path $PSScriptRoot 'Test-GDKProject.ps1'
 $runtimeManifestGenerator = Join-Path $PSScriptRoot 'Generate-FairyRuntimeManifest.ps1'
+$editorProcess = $null
+$autoLaunchedEditor = $false
 
 try {
     $null = & $validator -ProjectPath $sourceRoot -ManifestPath $manifestPath -Check
@@ -163,8 +166,24 @@ try {
         throw "FairyGUI synchronization state must be Equal before publishing; found '$($syncJson.state)'."
     }
 
+    if (-not [string]::IsNullOrWhiteSpace($EditorExecutable)) {
+        $editorProcess = Resolve-FullPath $EditorExecutable 'FairyGUI Editor executable'
+        if (-not (Test-Path -LiteralPath $editorProcess -PathType Leaf)) {
+            throw "FairyGUI Editor executable is not a file: $editorProcess"
+        }
+    }
+
     $commonArgs = @('--project', $editorRoot, '--timeout', [string]$TimeoutSeconds)
+    if ($null -ne $editorProcess) { $commonArgs += @('--editor', $editorProcess) }
     $status = Invoke-AgentJson $agent ($commonArgs + @('status')) 'status' $TimeoutSeconds
+    if ($status.online -ne $true) {
+        if ($null -eq $editorProcess) {
+            throw 'fgui-agent status is offline or stale. Start FairyGUI Editor, or pass -EditorExecutable/set FAIRYGUI_EDITOR_PATH to let the script launch it.'
+        }
+        $null = Invoke-AgentJson $agent ($commonArgs + @('ping')) 'editor-startup' $TimeoutSeconds
+        $status = Invoke-AgentJson $agent ($commonArgs + @('status')) 'status' $TimeoutSeconds
+        $autoLaunchedEditor = $true
+    }
     $nestedStatus = if ($null -ne $status.status) { $status.status } else { $status }
     if ($status.online -ne $true) { throw 'fgui-agent status is offline or stale.' }
     if ($status.versionMatch -ne $true) { throw 'fgui-agent/plugin version mismatch.' }
@@ -215,6 +234,8 @@ try {
         outputPath = $resolvedOutput
         gates = [ordered]@{ lint = $true; manifestCheck = $true; syncState = $syncJson.state; agentStatus = $true }
         agentExecutable = $agent
+        editorExecutable = $editorProcess
+        autoLaunchedEditor = $autoLaunchedEditor
         cli = [ordered]@{ status = $status; publish = $publishResponse }
         artifactBefore = $before
         artifactAfter = $after

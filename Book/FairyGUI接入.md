@@ -205,7 +205,9 @@ python External/fgui-agent-bridge/scripts/sync_to_project.py --project D:\Unity\
 
 ```powershell
 $env:FGUI_AGENT_EXE = "$(Resolve-Path .)\External\fgui-agent-bridge\fgui-agent.py"
-./Tools/FairyGUI/Publish-GDKDemo.ps1 -PackageName Package1
+./Tools/FairyGUI/Publish-GDKDemo.ps1 `
+  -PackageName Package1 `
+  -EditorExecutable 'D:\Unity\FairyGUI\main\FairyGUI-Editor.exe'
 ```
 
 直接调用时把本文件作为脚本传给 python（`--project` 是全局参数，须在子命令之前）：
@@ -222,11 +224,15 @@ bridge 自带 `.agents/skills/fgui-agent-bridge/SKILL.md`（含命令参考与�
 
 ## 命令行发布
 
-先确认 FairyGUI Editor 正在运行且 Bridge 心跳新鲜，再运行：
+无需先手动打开 FairyGUI Editor。传入 `-EditorExecutable`（或设置环境变量
+`FAIRYGUI_EDITOR_PATH`）时，脚本会在 Bridge 离线时通过 vendored `fgui-agent` 自动启动
+并打开编辑器，等待 Bridge 心跳恢复后继续发布；Editor 已在线时不会重复启动：
 
 ```powershell
 $env:FGUI_AGENT_EXE = "$(Resolve-Path .)\External\fgui-agent-bridge\fgui-agent.py"
-./Tools/FairyGUI/Publish-GDKDemo.ps1 -PackageName Package1
+./Tools/FairyGUI/Publish-GDKDemo.ps1 `
+  -PackageName Package1 `
+  -EditorExecutable 'D:\Unity\FairyGUI\main\FairyGUI-Editor.exe'
 ```
 
 也可以覆盖包、工程、输出、日志和超时参数：
@@ -234,6 +240,7 @@ $env:FGUI_AGENT_EXE = "$(Resolve-Path .)\External\fgui-agent-bridge\fgui-agent.p
 ```powershell
 ./Tools/FairyGUI/Publish-GDKDemo.ps1 `
   -AgentExecutable 'External/fgui-agent-bridge/fgui-agent.py' `
+  -EditorExecutable 'D:\Unity\FairyGUI\main\FairyGUI-Editor.exe' `
   -EditorProjectPath 'D:\Unity\Project\GDK_FGUI' `
   -PackageName Package1 `
   -OutputPath 'D:\Temp\GDK FairyGUI Output' `
@@ -241,7 +248,8 @@ $env:FGUI_AGENT_EXE = "$(Resolve-Path .)\External\fgui-agent-bridge\fgui-agent.p
 ```
 
 脚本先执行 XML lint、manifest `-Check` 和 `Sync ... -Mode Status`，然后按顺序调用
-`status`、`ping`、`project`、`packages`，最后只执行：
+`status`（离线且配置了编辑器时用 `ping` 自动拉起，再查一次 `status`）、`ping`、`project`、
+`packages`，最后只执行：
 
 ```text
 fgui-agent --project D:\Unity\Project\GDK_FGUI publish --scope packages --package Package1
@@ -256,7 +264,12 @@ fgui-agent --project D:\Unity\Project\GDK_FGUI publish --scope packages --packag
 最终 JSON 证据包含产物绝对路径、大小、UTC mtime，以及发布前后 SHA-256。CLI 缺失、状态过期、
 包名不匹配、非零退出、JSON 无效或产物无效都会失败，不回退到 active/all 发布。
 
-实测（2026-12-17，本机 `D:\Unity\FairyGUI\main\FairyGUI-Editor.exe` + vendored CLI 0.8.1）：`ToEditor` 同步为 `Equal` 后，`Publish-GDKDemo.ps1 -AgentExecutable External/fgui-agent-bridge/fgui-agent.py` 返回 `success=true`、gates 全部为 true，CLI publish `durationMs=190`、`Packages[0].generatedCode=true`，20 个目标文件被重写但内容不变；`Package1_fui.bytes`（SHA-256 `d6bcc2a73b46473be98df95ef187ad5437a2c2f5934fe4d1c7c76a739bd0995a`，40172 字节）与 `GDKFairyManifest.json` 发布前后哈希一致。注意：该 FairyGUI Editor 在最小化/失焦后会暂停 Bridge 心跳，执行发布时需保持窗口前台且心跳新鲜；若 PATH 中有多个 `python` 入口，发布脚本现在取第一个可执行项。
+实测（2026-12-17，本机 `D:\Unity\FairyGUI\main\FairyGUI-Editor.exe` + vendored CLI 0.8.1）：`ToEditor` 同步为 `Equal` 后，`Publish-GDKDemo.ps1 -AgentExecutable External/fgui-agent-bridge/fgui-agent.py` 返回 `success=true`、gates 全部为 true，CLI publish `durationMs=190`、`Packages[0].generatedCode=true`，20 个目标文件被重写但内容不变；`Package1_fui.bytes`（SHA-256 `d6bcc2a73b46473be98df95ef187ad5437a2c2f5934fe4d1c7c76a739bd0995a`，40172 字节）与 `GDKFairyManifest.json` 发布前后哈希一致。另实测编辑器离线（无 `FairyGUI-Editor` 进程、`status` 为 `online=false`）时运行 `Publish-GDKDemo.ps1 -EditorExecutable 'D:\Unity\FairyGUI\main\FairyGUI-Editor.exe'`：脚本自动启动并打开工程后发布成功（`success=true`、`autoLaunchedEditor=true`，publish `durationMs=194`），产物哈希仍为 `d6bcc2...`。注意：该 FairyGUI Editor 在最小化/失焦后会暂停 Bridge 心跳，自动拉起后仍需保持交互桌面上的编辑器窗口可用，**不是无头的 headless 发布**；若 PATH 中有多个 `python` 入口，发布脚本现在取第一个可执行项。
+
+官方 `FairyGUI-Editor.exe -batchmode -p ... -b Package1 -o ... -logFile ...` 在本机实测不可用：
+日志报 `UserActionException: This feature is only avaliable in professional FairyGUI-Editor.`
+（`CheckProLicense` 拦截 `BatchModeHandler.Run`），非 Pro 版不会产出包且进程会挂在提示处。
+因此仓库不集成官方无头批处理；无 Pro 授权时使用上面的 Bridge 自动拉起方案。
 
 默认产物为：
 
@@ -264,7 +277,8 @@ fgui-agent --project D:\Unity\Project\GDK_FGUI publish --scope packages --packag
 Unity/Assets/Res/UI/FairyGUI/Package1_fui.bytes
 ```
 
-Editor 离线或心跳过期时只报告首个可操作错误；重新打开 FairyGUI Editor 后再重试。
+Editor 离线且未传 `-EditorExecutable`/未设置 `FAIRYGUI_EDITOR_PATH` 时只报告可操作错误；
+重新打开 FairyGUI Editor 后再重试，或传入编辑器路径让脚本自动拉起。
 
 ## 手工发布
 
