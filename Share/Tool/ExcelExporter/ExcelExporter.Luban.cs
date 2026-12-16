@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -251,7 +251,6 @@ namespace ET
 
                     GenerateUGFSoundId.GenerateCode();
                     GenerateUGFEntityId.GenerateCode();
-                    GenerateUGFUIFormId.GenerateCode();
                     GenerateUGFSceneId.GenerateCode();
                 }
 

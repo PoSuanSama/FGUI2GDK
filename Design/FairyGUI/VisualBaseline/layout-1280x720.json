@@ -1,0 +1,114 @@
+﻿{
+    "generatedAtUtc": "2026-12-16T14:32:35.7140504Z",
+    "screenWidth": 1280,
+    "screenHeight": 720,
+    "rootWidth": 1280.0,
+    "rootHeight": 720.0,
+    "formsAudited": 9,
+    "snapshots": 257,
+    "visibleObjects": 18683,
+    "findingCount": 0,
+    "errorCount": 0,
+    "forms": [
+        {
+            "form": "FairyDemoForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyDemoForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 6,
+            "controllerPages": 24,
+            "snapshots": 25,
+            "visibleObjects": 1625,
+            "findings": 0
+        },
+        {
+            "form": "FairyAchievementForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyAchievementForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 11,
+            "controllerPages": 43,
+            "snapshots": 44,
+            "visibleObjects": 4834,
+            "findings": 0
+        },
+        {
+            "form": "DialogForm",
+            "asset": "Assets/Res/UI/FairyGUI/Dialog.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 3,
+            "controllerPages": 12,
+            "snapshots": 13,
+            "visibleObjects": 195,
+            "findings": 0
+        },
+        {
+            "form": "FairyHudForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyHudForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 5,
+            "controllerPages": 20,
+            "snapshots": 21,
+            "visibleObjects": 1260,
+            "findings": 0
+        },
+        {
+            "form": "FairySettingsForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairySettingsForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 16,
+            "controllerPages": 73,
+            "snapshots": 74,
+            "visibleObjects": 5694,
+            "findings": 0
+        },
+        {
+            "form": "FairyInventoryForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyInventoryForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 15,
+            "controllerPages": 60,
+            "snapshots": 61,
+            "visibleObjects": 4880,
+            "findings": 0
+        },
+        {
+            "form": "FairyItemDetailForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyItemDetailForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 2,
+            "controllerPages": 8,
+            "snapshots": 9,
+            "visibleObjects": 135,
+            "findings": 0
+        },
+        {
+            "form": "FairyInventoryOverlayForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyInventoryOverlayForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 1,
+            "controllerPages": 4,
+            "snapshots": 5,
+            "visibleObjects": 35,
+            "findings": 0
+        },
+        {
+            "form": "FairyRuntimeInspectorForm",
+            "asset": "Assets/Res/UI/FairyGUI/FairyRuntimeInspectorForm.json",
+            "viewWidth": 1280.0,
+            "viewHeight": 720.0,
+            "controllerCount": 1,
+            "controllerPages": 4,
+            "snapshots": 5,
+            "visibleObjects": 25,
+            "findings": 0
+        }
+    ],
+    "findings": []
+}

@@ -1,0 +1,48 @@
+name: GDK Guards
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-guards:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run analyzer tests, generated-config drift check and change guard
+        shell: pwsh
+        run: |
+          $eventName = '${{ github.event_name }}'
+          $base = ''
+          if ($eventName -eq 'pull_request') {
+            $base = '${{ github.event.pull_request.base.sha }}'
+          } elseif ($eventName -eq 'push') {
+            $before = '${{ github.event.before }}'
+            if ($before -match '^[0-9a-f]{40}$' -and $before -notmatch '^0+$') {
+              $base = $before
+            }
+          }
+          if ($base) {
+            ./Tools/Shell/Verify-GDKGuards.ps1 -Base $base
+          } else {
+            ./Tools/Shell/Verify-GDKGuards.ps1 -SkipGuard
+          }
+
+      - name: Run FairyGUI visual audit comparator tests
+        shell: pwsh
+        run: |
+          ./Tools/FairyGUI/Test-FairyVisualAudit.ps1

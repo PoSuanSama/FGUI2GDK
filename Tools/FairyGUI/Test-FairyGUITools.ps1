@@ -11,7 +11,7 @@ $publishScript = Join-Path $PSScriptRoot 'Publish-GDKDemo.ps1'
 $descriptorScript = Join-Path $PSScriptRoot 'Generate-FairyUIFormDescriptors.ps1'
 $runtimeManifestScript = Join-Path $PSScriptRoot 'Generate-FairyRuntimeManifest.ps1'
 $packageBinderRegistryScript = Join-Path $PSScriptRoot 'Generate-FairyPackageBinderRegistry.ps1'
-$lubanUiFormData = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../Unity/Assets/Res/Editor/Luban/dtuiform.json')).Path
+$uiConfigData = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../Design/FairyGUI/ui_config.json')).Path
 $sourceProject = (Resolve-Path -LiteralPath $ProjectPath).Path
 $testRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('gdk-fairygui-tools-' + [Guid]::NewGuid().ToString('N'))
 $script:assertionCount = 0
@@ -660,13 +660,13 @@ exit /b 0
     Assert-True (-not $pathEscape.Success -and $pathEscape.Output.Contains('escapes output root')) 'Artifact path escape was not rejected.'
 
     # Descriptor generation tests
-    $descriptorSourceRows = Get-Content -Raw -LiteralPath $lubanUiFormData | ConvertFrom-Json -NoEnumerate
+    $descriptorSourceRows = Get-Content -Raw -LiteralPath $uiConfigData | ConvertFrom-Json -NoEnumerate
 
     function New-DescriptorFixture {
         param([Parameter(Mandatory)][string]$Name)
 
         $project = New-ProjectCopy $Name
-        $lubanPath = Join-Path $testRoot ($Name + '-dtuiform.json')
+        $uiConfigPath = Join-Path $testRoot ($Name + '-ui_config.json')
         $rows = @($descriptorSourceRows | Where-Object { [string]$_.CSName -cne 'FairyDemoForm' })
         $rows += [pscustomobject][ordered]@{
             Id = 103
@@ -680,21 +680,21 @@ exit /b 0
             ComponentName = 'MainView'
         }
         [System.IO.File]::WriteAllText(
-            $lubanPath,
+            $uiConfigPath,
             (($rows | ConvertTo-Json -Depth 100) + "`n"),
             $utf8NoBom)
 
         return [pscustomobject]@{
             Project = $project
             Manifest = Join-Path $project 'generated/GDKFairyManifest.json'
-            Luban = $lubanPath
+            Config = $uiConfigPath
             Output = Join-Path $testRoot ($Name + '-output')
         }
     }
 
     function Get-DescriptorRows {
         param([Parameter(Mandatory)]$Fixture)
-        return Get-Content -Raw -LiteralPath $Fixture.Luban | ConvertFrom-Json -NoEnumerate
+        return Get-Content -Raw -LiteralPath $Fixture.Config | ConvertFrom-Json -NoEnumerate
     }
 
     function Set-DescriptorRows {
@@ -703,7 +703,7 @@ exit /b 0
             [Parameter(Mandatory)][AllowEmptyCollection()][object[]]$Rows
         )
         [System.IO.File]::WriteAllText(
-            $Fixture.Luban,
+            $Fixture.Config,
             (($Rows | ConvertTo-Json -Depth 100) + "`n"),
             $utf8NoBom)
     }
@@ -717,7 +717,7 @@ exit /b 0
         return Invoke-Tool $descriptorScript @{
             SourceProjectPath = $Fixture.Project
             ManifestPath = $Fixture.Manifest
-            LubanUIFormPath = $Fixture.Luban
+            UiConfigPath = $Fixture.Config
             OutputPath = $Fixture.Output
             Check = $Check
         }
@@ -787,19 +787,19 @@ exit /b 0
         $rows = Get-DescriptorRows $fixture
         $rows += [pscustomobject]@{ Id = 103; CSName = 'OtherForm'; AssetName = 'Hot/OtherForm'; UIGroupName = 'Default'; AllowMultiInstance = $false; PauseCoveredUIForm = $false }
         Set-DescriptorRows $fixture $rows
-    } 'Duplicate Luban UI Id'
+    } 'Duplicate UI config Id'
     Assert-DescriptorFailure 'descriptor-duplicate-cs-name' {
         param($fixture)
         $rows = Get-DescriptorRows $fixture
         $rows += [pscustomobject]@{ Id = 10003; CSName = 'FairyDemoForm'; AssetName = 'Hot/OtherForm'; UIGroupName = 'Default'; AllowMultiInstance = $false; PauseCoveredUIForm = $false }
         Set-DescriptorRows $fixture $rows
-    } 'Duplicate Luban UI CSName'
+    } 'Duplicate UI config CSName'
     Assert-DescriptorFailure 'descriptor-duplicate-asset-name' {
         param($fixture)
         $rows = Get-DescriptorRows $fixture
         $rows += [pscustomobject]@{ Id = 10004; CSName = 'OtherForm'; AssetName = 'Hot/FairyDemoForm'; UIGroupName = 'Default'; AllowMultiInstance = $false; PauseCoveredUIForm = $false }
         Set-DescriptorRows $fixture $rows
-    } 'Duplicate Luban UI AssetName'
+    } 'Duplicate UI config AssetName'
     Assert-DescriptorFailure 'descriptor-basename-collision' {
         param($fixture)
         $rows = Get-DescriptorRows $fixture

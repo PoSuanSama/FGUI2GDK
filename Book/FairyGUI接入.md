@@ -1,6 +1,6 @@
 # FairyGUI 接入
 
-FairyGUI 是 GDK Player UI 的唯一视图后端。GF `IUIManager` 继续拥有 UI ID、UIGroup、serial、多实例、深度、对象池与完整生命周期；业务层可选择 GameHot MonoBehaviour 工作流或 ET Entity/System 工作流。GDK 自有代码、asmdef、资源、配置和工具不再直接使用 UGUI（零 UGUI 静态门禁为 0）。
+FairyGUI 是 GDK Player UI 的唯一视图后端。GF `IUIManager` 继续拥有 UI ID、UIGroup、serial、多实例、深度、对象池与完整生命周期；UI 业务统一走 ET Component/System 工作流，GameHot 侧不再初始化 FairyGUI，也不存在 Presenter 注册表或旧流程兼容层。GDK 自有代码、asmdef、资源、配置和工具不再直接使用 UGUI（零 UGUI 静态门禁为 0）。
 
 FairyGUI XML 工程是 AI UI 流程的唯一版本化事实来源。`D:\Unity\Project\GDK_FGUI` 只是本机 FairyGUI Editor 工作副本，不能作为构建输入或长期保留未导入改动。
 
@@ -26,9 +26,11 @@ FairyGUI XML 工程是 AI UI 流程的唯一版本化事实来源。`D:\Unity\Pr
 | 发布脚本 | `Tools/FairyGUI/Publish-GDKDemo.ps1` |
 | 发布产物 | `Unity/Assets/Res/UI/FairyGUI/` |
 | GDK 运行时管理层 | `Unity/Assets/Scripts/Game/UI/FairyGUI/`（FairyUIManager 等） |
-| GameHot Presenter | `Unity/Assets/Scripts/Game/Hot/Code/UI/` |
-| ET Component/System | `Unity/Assets/Scripts/Game/ET/Code/ModelView` + `HotfixView/Client/Module/UI/` |
-| 独立演示场景 | `Unity/Assets/FairyGUIDemo.unity`（GameHot）、`Unity/Assets/FairyGUIDemoET.unity`（ET 双符号验证） |
+| ET 数据/组件/Flow（ModelView） | `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/` |
+| ET 表现逻辑 System（HotfixView） | `Unity/Assets/Scripts/Game/ET/Code/HotfixView/Client/Module/UI/` |
+| ET 冒烟测试 | `Unity/Assets/Scripts/Game/ET/Code/Editor/` |
+| Luban 成就表 | `Design/Excel/ET/Datas/Achievement.xlsx` + `Design/Excel/ET/luban.conf` |
+| 演示场景 | `Unity/Assets/FairyGUIDemo.unity`（ET 入口） |
 
 SDK 固定为 FairyGUI Unity SDK `5.2.0`，上游提交为 `7f8555dd163bd17315f77b64907e07e735cf0ed0`，许可证为 MIT。导入内容位于 `Unity/Assets/Scripts/Library/FairyGUI/`；运行时 asmdef 增加了 `Unity.InputSystem` 引用和 `FAIRYGUI_INPUT_SYSTEM` 版本宏定义，以匹配本工程的新输入系统配置。供应商最小补丁：`UIConfig.soundRedirect` 委托（OWN001），仅新增钩子，未注入时行为不变。
 
@@ -37,13 +39,16 @@ SDK 固定为 FairyGUI Unity SDK `5.2.0`，上游提交为 `7f8555dd163bd17315f7
 ### 打开链
 
 ```text
-GameHot Procedure / ET flow
-  -> FairyUIManager.OpenFairyUIFormAsync(uiId, userData, ownerToken)
-  -> DRUIForm( Luban UI 表) + FairyUIFormDescriptor 双重校验
+ET Flow / HotfixView System
+  -> UIComponentSystem.OpenFairyUIFormAsync(owner: UIComponent, uiId, userData)
+  -> FairyUIFormService.OpenFairyUIFormAsync(uiId, userData, presenterFactory, ownerToken)
+  -> FairyUIManager.OpenFairyUIFormAsync(...)  // 仅接受 per-open Component Presenter 工厂
+  -> FairyUIFormConfigRegistry(ui_config.json 生成) + FairyUIFormDescriptor 双重校验
   -> FairyPackageManager.AcquireAsync(包租约)
   -> FairyLocalization.ApplyAsync(SetStringsSource)
-  -> UIPackage.CreateObject(强类型 GComponent + 绑定类型校验)
-  -> Presenter 创建(ET: Component/System 工厂;GameHot: 静态工厂表)
+  -> UIPackage.CreateObject(强类型 GComponent + BindingType 校验)
+  -> FairyUIFormComponentRegistry 创建 Component Presenter(owner.AddChild<T>)
+  -> UIComponent owner 绑定 CTS / owned serial
   -> GF IUIManager.OpenUIForm(descriptor assetName 作为窗体资产 token)
   -> FairyUIForm / FairyUIFormHelper / FairyUIGroupHelper
   -> GF UIGroup、serial、深度、对象池和生命周期
@@ -51,12 +56,14 @@ GameHot Procedure / ET flow
 
 要点：
 
-- 没有绕过 GF 维护第二套页面栈；一切走 `GameFramework.UI` 语义层。
+- 没有绕过 GF 维护第二套页面栈；一切走 `GameFramework.UI` 语义层。GameHot 不再初始化 FairyGUI，`HotEntry` 不承担 UI 启动职责。
 - FairyGUI 视图由单一 GRoot 承载，每个 UIGroup 映射为 GRoot 下的组容器（含安全区子容器）。
-- `FairyUIManager` 把 Stage 挂到 GameEntry 下 Builtin(GameFramework 实例根)的静态 `UI` 节点下，与旧 UGUI 的 UIComponent 位置一致；节点静态存在于 `GameFramework.prefab`，运行时不动态创建。
-- descriptor JSON 由 Luban UI 行 + GDK.json 映射生成（`Generate-FairyUIFormDescriptors.ps1`），打开时校验 descriptor 身份与 GF 策略未漂移。
+- `FairyUIManager` 把 Stage 挂到 GameEntry 下 Builtin(GameFramework 实例根)的静态 `UI` 节点下；节点静态存在于 `GameFramework.prefab`，运行时不动态创建。
+- UI 注册元数据来自纯文本 `Design/FairyGUI/ui_config.json`；`Generate-FairyUIFormConfig.ps1` 生成共享层 `FairyUIFormConfigRegistry`、ET 层 `UGFUIFormId` 与 `FairyUIFormComponentRegistryGenerated.RegisterAll()`，运行时不依赖 Luban / TablesComponent。新增界面只需在 JSON 中填写 `ComponentType`，生成代码以强类型 `owner.AddChild<T>()` 注册并在编译期校验类型是否存在。
+- descriptor JSON 由 `ui_config.json` + FairyGUI 工程映射生成（`Generate-FairyUIFormDescriptors.ps1`），打开时校验 descriptor 身份与注册表策略未漂移。
 - owner token 在打开成功后仍持续拥有窗体；取消按 serial ID 关闭，Close/Recycle/失败路径幂等释放。
 - 包租约支持依赖拓扑、并发合并与逆序释放；最后租约释放后才 `UIPackage.RemovePackage`。
+- Package Binder 分发表由 `Generate-FairyPackageBinderRegistry.ps1` 从 `Publish.json` 与源 manifest 生成（`FairyPackageBinderRegistry.Generated.cs`，位于共享 Game 程序集）；打开前由 Binder 统一注册 manifest 中全部扩展绑定，该文件为派生输出，不手改。
 
 ### 服务桥（FairyGUI 不直接拥有 GDK 服务）
 
@@ -64,21 +71,34 @@ GameHot Procedure / ET flow
 | --- | --- | --- |
 | 本地化 | `FairyLocalization` | 打开链 AcquireAsync 后、CreateObject 前按当前语言 `SetStringsSource`，按包幂等。已知边界：vendor SDK 快照的 TranslateComponent 不翻主文本，需升级 SDK 或补丁 |
 | 声音 | `FairySound` | `UIConfig.soundRedirect` 钩子把 click=10001/select=10000 重定向到 GDK UISound 组；未映射资源只诊断一次 |
-| 安全区 | `FairyUIGroupHelper` | `Screen.safeArea` 像素经 contentScaleFactor 缩放 + Y 翻转换算到 GRoot 设计坐标；变化重算幂等；descriptor `fullScreen` 标记决定是否挂安全区容器；组内安全区容器固定为 child index 0，`fullScreen` 窗体按深度排在其后并作为覆盖层 |
+| 安全区 | `FairyUIGroupHelper` | `Screen.safeArea` 像素经 contentScaleFactor 缩放 + Y 翻转换算到 GRoot 设计坐标；变化重算幂等；安全区不小于 1280×720 设计基准时窗体铺满安全区并经关系适配，小于基准时（如 16:9 4K 叠加刘海 inset）保持 1280×720 基准布局后等比缩小并居中；descriptor `fullScreen` 标记决定是否挂安全区容器；组内安全区容器固定为 child index 0，`fullScreen` 窗体按深度排在其后并作为覆盖层 |
 | 输入/焦点/手柄 | `FairyInputService` | Input System 轮询方向导航 + 确认/取消映射到顶部窗体导航根；焦点恢复可测试 |
 | 色觉 | `FairyColorBlindness` | 语义颜色 lint；URP 下旧 ColorBlindnessEffect(OnPostRender) 不生效，Player 滤镜需新 URP RendererFeature（已记录为后续批次） |
 
-### GameHot 入口
-
-`HotEntry.InitializeFairyGUI()` 使用静态 Presenter 工厂表和 Package Binder 分发表，并初始化 `FairyUIManager`、声音/输入桥和五个 UIGroup。Unity Editor 的 `GameHot/FairyGUI/Generate Presenter Registry` 从已编译的 `[FairyUIPresenter]` 属性生成 Presenter 工厂表；`Validate Presenter Registry` 会校验生成源码及工厂类型。公开的 `FairyUIPresenterRegistryBuilder.Build(Assembly)` 保留作兼容和验证路径，不是 HotEntry 的运行时注册入口。新增或移除 Presenter 后，等待 Unity 编译完成，再生成并校验工厂表。`Generate-FairyPackageBinderRegistry.ps1` 从 `Publish.json` 的代码路径/namespace 设置和源 manifest 包列表生成共享 Game 程序集中的静态 Binder 表；它要求对应的官方 `<PackageName>Binder.cs` 已发布。生成流水线先刷新 manifest，再生成分发表；每次准备包时会注册 manifest 中全部 Binder，保证依赖包的扩展绑定也就绪。反射只保留 Presenter 兼容验证路径；ET IL2CPP Player 仍需单独验证。业务经 `FairyUIFormService.OpenFairyUIFormAsync` 打开界面。
-
 ### ET 入口
 
-`FairyGUIBootstrap.InitializeAsync()` 注册 UI ID -> Component 工厂（`FairyUIFormComponentRegistry`），全部界面走 Component/System 打开链。`UIComponent` 是 owner（per-open CTS、pending operation、owned serial/CTS），`Destroy` 固定执行 cancel pending -> close owned -> dispose CTS。行为全部在 HotfixView 静态 System 中，经 `EntitySystemSingleton.TypeSystems` 派发（与 UGFUIForm/UGFSystemSingleton 同构）。
+`FairyGUIBootstrap.InitializeAsync()` 是唯一初始化入口：调用生成的 `FairyUIFormComponentRegistryGenerated.RegisterAll()` 注册 `ui_config.json` 中的 UI ID -> Component 工厂，准备包 Binder，并初始化 `FairyUIManager`、声音/输入桥和 UIGroup（Default/Pop/Message/Guide/RuntimeInspector）。ET Runtime 销毁时自动清理 Component 注册表与运行时桥委托，下次启动可重新初始化。
 
-### 双符号验证
+- `UIComponent` 是 owner（per-open CTS、pending operation、owned serial/CTS），`Destroy` 固定执行 cancel pending -> close owned -> dispose CTS。
+- 打开走 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`，失败或取消会在 `UIComponentSystem` 内回滚并释放 CTS；`CloseFairyUIForm` 按 owned serial 关闭。
+- `ModelView` 内的纯 C# Component（`FairyUIFormComponent` 子类）承载 View 字段、事件委托、状态与打开数据（`[EnableClass]`）；`HotfixView` 内的静态 System 承担业务表现与派发，不持有实例/静态字段（ET0004）。
+- 视图由官方生成器输出至 `Unity/Assets/Scripts/Game/Generate/FairyGUI/Package1/`（namespace `Game.FairyGUI.Package1`），业务通过强类型成员访问；事件在 ViewReady / Open 中用 Component 的 `Listen(view.X.onClick, callback)` 绑定，框架在 OnClose 和 Dispose 时自动逆序解绑，业务不要直接调用 `EventListener.Add/Remove`。异步回调捕获 `EntityRef` 并在 owner 失效时退出。
+- 已迁移界面：Demo、Inventory、ItemDetail、InventoryOverlay、RuntimeInspector、Dialog、Settings、Achievement、Hud。新增界面时在 `ui_config.json` 填写 `ComponentType` 并运行 `Generate-FairyUIFormConfig.ps1`（不要手工修改 `FairyGUIBootstrap`），再在对应 Flow 中通过 `UIComponentFairyUIBridge` / `FairyFormFlow` 打开。单实例界面统一走 `FairyFormFlow.OpenSingleInstanceAsync` / `Close`；多实例详情窗由 `FairyInventoryFlow` 独立管理。
+- Dialog 的暂停/恢复由 `FairyDialogFormComponent` 在 ModelView 侧调用 `Game.GameEntry.Base`；HotfixView 不直接引用 UnityGameFramework.Runtime 的 GameEntry。
 
-ET 冒烟需要 GameHot 流程初始化 GameEntry 组件 + ET 流程跑 UI。`FairyGUIDemoAgent.SwitchToDualSymbols` 给 Standalone 写入 `UNITY_ET + UNITY_GAMEHOT`（仓库菜单互斥无法产生双符号状态），`RestoreDefaultSymbols` 恢复客户端平台 `UNITY_GAMEHOT`/Server `UNITY_ET` 默认布局。ET 验证场景是 `FairyGUIDemoET.unity`（含 ET 对象挂 `ET.Init` 组件）；不要把 ET 对象放进共享的 FairyGUIDemo 场景。
+### 编译期护栏（Share/Analyzer）
+
+`Share/Analyzer` 提供 FairyGUI 编译期硬规则（全部为 Error，标记 `NotConfigurable`，不可通过 `.editorconfig` 或 `#pragma` 关闭）：
+
+- `ET0700`：`Game` 与业务/视图程序集源码不得出现 `UnityEngine.UI`、`UnityEngine.EventSystems`、`TMPro` 的 `using` 或类型引用。Unity 会把带 `autoReferenced` 的 UGUI/TMPro 程序集自动注入编译引用，所以该规则检查源码符号使用，而不是检查元数据引用列表；
+- `ET0701`：`Game`、`Game.Hot.Code`、`Game.ET.Code.Model*`、`Game.ET.Code.Hotfix*`、`Game.Hot.Loader` 不得直接调用 `FairyGUI.UIPackage` 的 `AddPackage*` / `RemovePackage*` / `CreateObject*` / `GetItemAsset*`，包生命周期、对象创建与资产提取只能由 `FairyUIManager` 统一管理；
+- `ET0702`：上述业务程序集不得调用 `UnityEngine.GameObject.Find/FindWithTag/FindGameObjectsWithTag` 与 `UnityEngine.Resources.Load/LoadAsync/LoadAll`，依赖必须显式注入或经框架组件获取。
+- `ET0800`：`Game.ET.Code.Hotfix*` 与 `DotNet_Hotfix` 不得直接调用 `FairyGUI.EventListener.Add/Remove`；界面绑定统一使用 ModelView Component 的 `Listen(...)`，由 `FairyUIFormComponent.OnClose/Dispose` 自动解绑。
+- `ET0801`：`Game.ET.Code.Hotfix*` 与 `DotNet_Hotfix` 不得直接访问 `Game.GameEntry` / `UnityGameFramework.Runtime.GameEntry`；需要框架服务时在 ModelView Component 暴露方法（例如 `FairyDialogFormComponent.PauseGameIfRequested()`、`LSCameraComponent.UseCurrentSceneCamera()`），HotfixView 只调用组件方法。
+
+Roslyn 的 `SuppressMessage` 不受 `NotConfigurable` 约束，因此 `ET0703` 作为守卫：检测到用 `[SuppressMessage]` 压制 `ET0700–ET0702`、`ET0800`、`ET0801`（或守卫自身）时，会在编译结束报告未被压制的硬错误。`ET0703` 的守卫范围只覆盖现有硬规则，不阻止其他无关规则的正常抑制。
+
+分析器有独立回归测试 `Share/Analyzer.Tests`（26 个用例覆盖 ET0700–ET0702、ET0703–ET0799 抑制守卫与 ET0800–ET0801）。修改分析器后需重新构建 `Share/Analyzer` 并把 `Share.Analyzer.dll` 同步到 `Unity/Assets/Plugins/`，再由 Unity 编译验证。旧 GameHot Presenter 规则（ET0601–ET0604）与旧 Presenter 注册表已随 GameHot UI 链路移除。
 
 ## AI 编辑与 XML 契约
 
@@ -236,6 +256,8 @@ fgui-agent --project D:\Unity\Project\GDK_FGUI publish --scope packages --packag
 最终 JSON 证据包含产物绝对路径、大小、UTC mtime，以及发布前后 SHA-256。CLI 缺失、状态过期、
 包名不匹配、非零退出、JSON 无效或产物无效都会失败，不回退到 active/all 发布。
 
+实测（2026-12-17，本机 `D:\Unity\FairyGUI\main\FairyGUI-Editor.exe` + vendored CLI 0.8.1）：`ToEditor` 同步为 `Equal` 后，`Publish-GDKDemo.ps1 -AgentExecutable External/fgui-agent-bridge/fgui-agent.py` 返回 `success=true`、gates 全部为 true，CLI publish `durationMs=190`、`Packages[0].generatedCode=true`，20 个目标文件被重写但内容不变；`Package1_fui.bytes`（SHA-256 `d6bcc2a73b46473be98df95ef187ad5437a2c2f5934fe4d1c7c76a739bd0995a`，40172 字节）与 `GDKFairyManifest.json` 发布前后哈希一致。注意：该 FairyGUI Editor 在最小化/失焦后会暂停 Bridge 心跳，执行发布时需保持窗口前台且心跳新鲜；若 PATH 中有多个 `python` 入口，发布脚本现在取第一个可执行项。
+
 默认产物为：
 
 ```text
@@ -266,7 +288,7 @@ D:\Unity\Project\GDK_FGUI\GDK_FGUI.fairy
 | 允许旋转 | 关闭 |
 | 裁剪图片边缘空白 | 开启 |
 | 发布代码 | 开启 |
-| 代码路径 | `D:\GitHubProject\FGUI2GDK\Unity\Assets\Scripts\Game\Hot\Code\Generate\FairyGUI` |
+| 代码路径 | `D:\GitHubProject\FGUI2GDK\Unity\Assets\Scripts\Game\Generate\FairyGUI` |
 | 获取成员方式 | 按名称 |
 
 选择 `Package1` 后点击“发布”。成功标志是同时生成非空的 `Package1_fui.bytes` 和官方 C# 绑定目录。不要把 `.objs`、Editor 缓存、临时文件或 `.gdk-sync-state.json` 加入仓库。
@@ -284,35 +306,43 @@ D:\Unity\Project\GDK_FGUI\GDK_FGUI.fairy
 
 - `Design/FairyGUI/GDK_FGUI/assets/**/*.xml`
 - `Design/FairyGUI/GDK_FGUI/settings/GDK.json`、`Publish.json`、`FairyLocalization.json`
-- GameHot/ET 的 `Design/Excel/**/UI.xlsx`
+- `Design/FairyGUI/ui_config.json`（UI 注册与界面 ID 的唯一事实来源；修改后运行 `Generate-FairyUIFormConfig.ps1`，不手改生成物）
+- `Design/Excel/ET/luban.conf`、`Design/Excel/ET/Datas/Achievement.xlsx` 等 Luban 文本输入（修改后经 Luban 导出，不手改生成物）
 - `Tools/FairyGUI/*.ps1` 和生成器模板
-- GameHot/ET Presenter、flow、component/system 源码
+- ET ModelView 的 UI Data / Component / Flow 与 HotfixView 的 System 源码
 
 不得手工修补的派生输出：
 
 - `Design/FairyGUI/GDK_FGUI/generated/GDKFairyManifest.json`
 - `Unity/Assets/Res/UI/FairyGUI/*_fui.bytes`
 - `Unity/Assets/Res/UI/FairyGUI/*.json`（descriptor / manifest / localization manifest / strings XML）
-- `Unity/Assets/Scripts/Game/Hot/Code/Generate/FairyGUI/**`
-- `Unity/Assets/Scripts/Game/**/Generate/UGF/UIFormId.cs`
+- `Unity/Assets/Scripts/Game/Generate/FairyGUI/**`（FairyGUI 官方 C# 绑定）
+- `Unity/Assets/Scripts/Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs`
+- `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/UGFUIFormId.cs`
+- `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/FairyUIFormComponentRegistry.Generated.cs`
 - Luban 生成的 `DR*`、`DT*` 和 JSON/binary 数据
 
 规则：先改来源，再运行官方工具/仓库生成器；来源和派生输出作为同一逻辑批次审查。
 
 ## 运行演示
 
-GameHot：在 Unity 中打开 `Assets/FairyGUIDemo.unity` 并进入播放模式。该场景保留了 `Launcher` 的完整 GDK 启动链，进入 `ProcedureMenu` 后会自动打开 `FairyDemoForm`。
+在 Unity 中以 `UNITY_ET` 模式打开 `Assets/FairyGUIDemo.unity` 并进入 PlayMode。`EntryEvent3_InitClient` 装配 `UIComponent` 后调用 `await FairyGUIBootstrap.InitializeAsync()`，再经 `await uiComponent.OpenFairyUIFormAsync(UGFUIFormId.FairyDemoForm, uiComponent)` 打开 Demo。场景与启动链均为 ET，不再需要 GameHot 初始化或双符号模式。
 
-ET：切 `UNITY_ET`（或 Standalone 双符号）后打开 `Assets/FairyGUIDemoET.unity`。场景含挂 `ET.Init` 的 ET 对象；EntryEvent 装配 `UIComponent` 后经 Component/System 链打开 Demo。
-
-界面出现后点击“刷新状态”可验证 FairyGUI 输入事件和 GF 窗体生命周期。Console 会输出 `ET FairyGUI demo form opened through the Component/System chain.`（ET）或对应 GameHot 日志，界面计数同步递增。
+界面出现后点击“刷新状态”可验证 FairyGUI 输入事件和 GF 窗体生命周期。Console 会输出 `ET FairyGUI demo form opened through the Component/System chain.`，界面计数同步递增。该启动链下可继续打开背包、详情浮窗、Dialog、Settings、Achievement、Hud 等 ET 界面。
 
 ## 验证
+
+统一确定性守卫（与 `.github/workflows/gdk-guards.yml` 使用同一入口）：分析器回归测试 + 生成配置漂移检查 + 变更路径守卫：
+
+```powershell
+pwsh -NoProfile -File ./Tools/Shell/Verify-GDKGuards.ps1
+```
 
 工具确定性：
 
 ```powershell
 pwsh -NoProfile -File ./Tools/FairyGUI/Test-FairyGUITools.ps1
+pwsh -NoProfile -File ./Tools/FairyGUI/Generate-FairyUIFormConfig.ps1 -Check
 pwsh -NoProfile -File ./Tools/FairyGUI/Test-GDKProject.ps1 -Check
 pwsh -NoProfile -File ./Tools/FairyGUI/Generate-FairyUIFormDescriptors.ps1 -Check
 pwsh -NoProfile -File ./Tools/FairyGUI/Generate-FairyRuntimeManifest.ps1 -Check
@@ -322,8 +352,7 @@ pwsh -NoProfile -File ./Tools/FairyGUI/Generate-FairyPackageBinderRegistry.ps1 -
 
 Unity 冒烟（经 Unity Agent Bridge 的 AgentCallable）：
 
-- GameHot：`FairyUIManagerSmokeTest`、`FairyInventorySmokeTest`、`FairyDialogSmokeTest`、`ValidateFairyUIFormLifecycleCycles`（100 次）、`ValidateFairyPackageManagerLifecycle`
-- ET：`FairyInventorySmokeTest`、`FairyFiberLifecycleSmokeTest`、`FairyLocalizationSmokeTest`、`FairySoundSmokeTest`、`FairySafeAreaSmokeTest`、`FairyInputSmokeTest`、`FairyColorBlindnessSmokeTest`、`FairyUIFormSkeletonSelfCheck`（EditMode）
+- `FairyInventorySmokeTest`、`FairyFiberLifecycleSmokeTest`、`FairyFormsSmokeTest`（成就/对话框/HUD/设置）、`FairyLocalizationSmokeTest`、`FairySoundSmokeTest`、`FairySafeAreaSmokeTest`、`FairyInputSmokeTest`、`FairyColorBlindnessSmokeTest`、`FairyUIFormSkeletonSelfCheck`（EditMode）
 
 Player：`Game.Editor.FairyGUIDemoAgent.BuildWindows64PlayerPkg` 执行 HybridCLR 安装（缺失时）→ Do All → 资源构建 → Launcher 场景 IL2CPP Player 构建，输出 `Temp/Pkg/Windows64`。构建后启动 `GameDevelopmentKit.exe` 验证热更域加载与 FairyGUI 界面打开。
 
@@ -335,3 +364,51 @@ rg -n "using UnityEngine\.UI|UnityEngine\.UI|CanvasScaler|GraphicRaycaster|RectT
 ```
 
 GDK 自有代码命中必须为 0（`com.unity.ugui` 作为 URP 官方传递依赖保留，见 `Unity/Packages/manifest.json`）。
+
+## 阶段五：布局体检、Mock 压测与视觉基线
+
+### 运行时布局体检（PlayMode）
+
+`Unity/Assets/Scripts/Game/ET/Code/Editor/FairyLayoutAudit.cs` 提供两个只在 PlayMode 生效的 AgentCallable：
+
+- `ET.FairyLayoutAudit::RunFairyLayoutAudit`：依次打开 Demo 与其余 8 个 ET 窗体，遍历每个窗体的全部 `Controller` 页并检查文本溢出、同层可交互控件重叠、控件越出窗体边界。
+- `ET.FairyLayoutAudit::RunFairyLayoutAuditWithNotchMock`：额外通过 `FairyUIGroupHelper.SafeAreaOverride` 注入左右各 5% 的安全区（1600×720 下左右各 80px，安全区窗体宽度 1440；3840×2160 下左右各 192px，安全区逻辑宽度 1152，小于设计基准，页面按 1280×720 基准布局缩放 0.9 并居中），验证刘海安全区适配；全屏 HUD 与遮罩保持全屏宽度。
+
+审计采用隐藏感知（GearDisplay/displayObject 父节点）、跳过滚动区域内部越界、自动跳过 `autoSize` 文本；运行结束自动关闭额外窗体并恢复安全区覆盖。审计带进程内单飞保护，并发调用会立即抛错而不是共用状态互相污染。报告写入 `outputs/fairygui-audit/layout-report.json`；`FairySafeAreaSmokeTest` 额外断言窄安全区下页面缩放到 0.9、居中且完整落在安全区内。
+
+实测（Unity 6000.3.22f1，PlayMode）：
+
+| 场景 | 分辨率 | GRoot | 窗体/快照 | 错误 |
+| --- | --- | --- | --- | --- |
+| 16:9 | 1280×720 | 1280×720 | 9 / 257 | 0 |
+| 20:9 | 1600×720 | 1600×720 | 9 / 257 | 0 |
+| 4:3 | 1024×768 | 1280×960 | 9 / 257 | 0 |
+| 20:9 刘海模拟 | 1600×720 | 1600×720（安全区窗体 1440×720） | 9 / 257 | 0 |
+| 16:9 | 3840×2160 | 1280×720 | 9 / 257 | 0 |
+| 16:9 刘海模拟 | 3840×2160 | 1280×720（安全区逻辑 1152×720，页面缩放 0.9 居中） | 9 / 257 | 0 |
+
+### 运行时 Mock 压测
+
+`ET.FairyMockStressSmokeTest::RunFairyMockStressTest`：对话框注入超长多语言标题/正文/按钮文案并验证 Mode=3 回调；设置模型注入负音量与超上限音量/亮度验证滑块钳制；物品详情注入 `int.MaxValue` 数量与超长描述；HUD 连续触发四个技能后等待 1.5 秒验证冷却、法力消耗与持续伤害结算；成就规则验证 null 成就行返回 0 比例与未解锁。结束后关闭窗体并恢复设置单例。
+
+### 多分辨率视觉基线
+
+版本化基线位于 `Design/FairyGUI/VisualBaseline/`：3 张 Unity GameView 运行时截图与 7 份布局体检 JSON（含 3840×2160 与刘海安全区模拟）。运行 PlayMode 体检/截图时新产物写入 `outputs/fairygui-audit/`，然后与基线对比：
+
+```powershell
+pwsh -NoProfile -File Tools/FairyGUI/Compare-FairyAudit.ps1 `
+  -BaselineDir Design/FairyGUI/VisualBaseline `
+  -CurrentDir outputs/fairygui-audit
+```
+
+截图基线：`visual-1280x720.jpg`（16:9）、`visual-1600x720.jpg`（20:9 物理分辨率；截图使用真实 `Screen.safeArea`）、`visual-1024x768.jpg`（4:3）。`-1600x720-notch` 等安全区模拟以布局 JSON 基线覆盖。
+
+对比规则（退出码 0 通过 / 1 失败，报告写入 `outputs/fairygui-audit/audit-diff-report.json`，差异 PNG 写入 `outputs/fairygui-audit/diff/`）：
+
+- `layout-*.json` 忽略 `generatedAtUtc` 后按完整结构严格比较。
+- 截图必须同名同尺寸；默认屏蔽左上角 `20% × 20%` 的 Editor `DEBUGGER / FPS` 易变浮层，其余像素逐点比较，单通道容差 24，变化像素比例上限 0.2%。
+- 当前基线自检：3 张截图变化像素均为 0，7 份布局 JSON 全部一致。工具测试 16 条断言在 PowerShell 7.6 与 Windows PowerShell 5.1 均通过：`pwsh -NoProfile -File Tools/FairyGUI/Test-FairyVisualAudit.ps1`。
+
+视觉核查结论：三档分辨率无爆框、无控件重叠、无层级穿透。编辑器顶部的 `DEBUGGER FPS` 浮层属于 Editor PlayMode 覆盖层，会在 GameView 截图中遮住左上角标题，不属于 UI 缺陷。可继续优化项：4:3 下页面按顶部对齐、底部留白较多；Demo 文案仍出现“UGF 界面窗体托管 / UGF 打开界面”旧表述，后续改设计源 XML 后重新走发布管线统一更新。
+
+当前未自动化项：PlayMode 分辨率切换与 `capture_game_view` 仍通过 Unity AgentBridge 命令执行；静默发布已验证，但执行时仍需 FairyGUI Editor 运行并打开同步后的 `GDK_FGUI` 工程。

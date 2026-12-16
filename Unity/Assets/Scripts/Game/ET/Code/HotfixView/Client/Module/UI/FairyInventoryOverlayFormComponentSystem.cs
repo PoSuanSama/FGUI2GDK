@@ -31,7 +31,7 @@ namespace ET.Client
 
             EntityRef<FairyInventoryOverlayFormComponent> selfRef = self;
             self.CloseClick = context => CloseOverlay(selfRef);
-            view.CloseButton.onClick.Add(self.CloseClick);
+            self.Listen(view.CloseButton.onClick, self.CloseClick);
         }
 
         [EntitySystem]
@@ -47,12 +47,6 @@ namespace ET.Client
         [EntitySystem]
         private static void FairyUIFormOnClose(this FairyInventoryOverlayFormComponent self)
         {
-            UIInventoryOverlayView view = self.View as UIInventoryOverlayView;
-            if (view != null)
-            {
-                view.CloseButton.onClick.Remove(self.CloseClick);
-            }
-
             self.CloseClick = null;
             self.OpenData = null;
         }

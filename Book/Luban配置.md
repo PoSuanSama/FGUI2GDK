@@ -54,7 +54,7 @@ Unity 编译完成后，AgentBridge 的 `list_commands` 会提供 `excel` 命令
 ```json
 {
   "action": "inspect",
-  "filePath": "Design/Excel/GameHot/Datas/Game/UI.xlsx"
+  "filePath": "Design/Excel/ET/Datas/Game/Entity.xlsx"
 }
 ```
 
@@ -63,9 +63,9 @@ Unity 编译完成后，AgentBridge 的 `list_commands` 会提供 `excel` 命令
 ```json
 {
   "action": "find_rows",
-  "filePath": "Design/Excel/GameHot/Datas/Game/UI.xlsx",
-  "sheet": "UI界面",
-  "where": { "CSName": "UIHelp" },
+  "filePath": "Design/Excel/ET/Datas/Game/Entity.xlsx",
+  "sheet": "Entity",
+  "where": { "CSName": "UGFEntityTest" },
   "select": ["Id", "CSName", "AssetName"]
 }
 ```
@@ -75,8 +75,8 @@ Unity 编译完成后，AgentBridge 的 `list_commands` 会提供 `excel` 命令
 ```json
 {
   "action": "set_cells",
-  "filePath": "Design/Excel/GameHot/Datas/Game/UI.xlsx",
-  "sheet": "UI界面",
+  "filePath": "Design/Excel/ET/Datas/Game/Entity.xlsx",
+  "sheet": "Entity",
   "expectedVersion": "<inspect/find_rows 返回的 version>",
   "cells": [
     { "cell": "D4", "value": "新备注", "expectedValue": "帮助界面" }
@@ -89,18 +89,17 @@ Unity 编译完成后，AgentBridge 的 `list_commands` 会提供 `excel` 命令
 ```json
 {
   "action": "upsert_rows",
-  "filePath": "Design/Excel/GameHot/Datas/Game/UI.xlsx",
-  "sheet": "UI界面",
+  "filePath": "Design/Excel/ET/Datas/Game/Entity.xlsx",
+  "sheet": "Entity",
   "keyColumns": ["Id"],
   "rows": [
     {
       "Id": 999,
       "CSName": "UITest",
       "Desc": "测试界面",
-      "AssetName": "Hot/UITest",
-      "UIGroupName": "Default",
-      "AllowMultiInstance": false,
-      "PauseCoveredUIForm": false
+      "AssetName": "EntityTest",
+      "EntityGroupName": "Default",
+      "Priority": 1
     }
   ]
 }
@@ -241,7 +240,6 @@ Luban 命令完成后，ExcelExporter 会读取 `Assets/Res/Editor/Luban` 中的
 
 | 数据表 | 生成常量 |
 | --- | --- |
-| UI | `UIFormId` / `UGFUIFormId` |
 | Entity | `EntityId` / `UGFEntityId` |
 | UIEntity | `UIEntityId` / `UGFUIEntityId` |
 | Scene | `SceneId` / `UGFSceneId` |
@@ -310,7 +308,7 @@ if (table != null)
 
 ### ID 常量没有更新
 
-先检查 `Assets/Res/Editor/Luban/dtuiform.json` 或对应 JSON 是否更新。如果没有，问题在 Luban 目标；如果已更新，再检查 Share.Tool 的二次生成日志。
+先检查 `Assets/Res/Editor/Luban` 中对应 JSON 是否更新。如果没有，问题在 Luban 目标；如果已更新，再检查 Share.Tool 的二次生成日志。UI 名称与 ID 不再来自 Luban：修改 `Design/FairyGUI/ui_config.json` 后运行 `pwsh -NoProfile -File Tools/FairyGUI/Generate-FairyUIFormConfig.ps1`。
 
 ![Luban 配置示例](png/luban_genconfig.png)
 

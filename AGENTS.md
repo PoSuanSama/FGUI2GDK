@@ -170,113 +170,84 @@ Unity/Assets/Scripts/
 
 **Module Switching**: The framework supports flexible switching between ET logic and GF logic, and between hot-reload and non-hot-reload modes. This affects link.xml optimization for build size.
 
-**FairyGUI UI**: FairyGUI is the sole view backend for GDK Player UI. GF `IUIManager` keeps UI ID/group/serial/pool/lifecycle; business picks GameHot MonoBehaviour (`IFairyUIPresenter`) or ET Entity/System (`FairyUIFormComponent`). See `Book/FairyGUI接入.md`.
+**FairyGUI UI**: FairyGUI is the sole view backend for GDK Player UI. GF `IUIManager` keeps UI ID/group/serial/pool/lifecycle; all UI business uses ET Component/System (`FairyUIFormComponent` + ModelView data + HotfixView static System). GameHot has no FairyGUI initialization or Presenter registry. See `Book/FairyGUI接入.md`.
 
 **FairyEntity**: FairyGUI-based Entity host for world-space/HUD (see `Game/UI/FairyGUI/FairyEntity.cs`).
 
-## UI创建流程
+## UI创建流程（ET + FairyGUI）
 
-### 创建新UI的步骤
+FairyGUI 是唯一 UI 后端；UI 只走 ET：ModelView 纯 C# Component/Flow + HotfixView 静态 System。GameHot 不再初始化 FairyGUI，也没有 `[FairyUIPresenter]`、`FairyPresenterBase` 或 Presenter 注册表。
 
-#### 第一步：设计 FairyGUI 组件
+### 第一步：设计 FairyGUI 组件
 
-在 `Design/FairyGUI/GDK_FGUI/assets/Package1/` 下创建组件 XML，经 FairyGUI Editor 发布获得强类型绑定（`Game.FairyGUI.Package1` 命名空间）
+在 `Design/FairyGUI/GDK_FGUI/assets/Package1/` 创建/修改组件 XML，经 `Tools/FairyGUI/Invoke-FairyGUIPipeline.ps1` 或 `Publish-GDKDemo.ps1` 发布强类型绑定到 `Unity/Assets/Scripts/Game/Generate/FairyGUI/Package1/`（namespace `Game.FairyGUI.Package1`，不要手改生成代码）。
 
-#### 第二步：添加UI配置到Luban
+### 第二步：准备配置
 
-1. 编辑Excel文件：`Design/Excel/GameHot/Datas/Game/UI.xlsx`
-2. 在UIForm表中添加新行：
-   - `Id`: 唯一ID (如 103)
-   - `CSName`: C#类名 (如 TestForm)
-   - `Desc`: 描述
-   - `AssetName`: 资源路径 (如 Hot/TestForm)
-   - `UIGroupName`: UI分组 (Default/Pop)
-   - `AllowMultiInstance`: 是否允许多实例
-   - `PauseCoveredUIForm`: 是否暂停被覆盖的UI
-3. 运行Luban导出工具，自动生成`UIFormId.cs`
+- UI 注册表：`Design/FairyGUI/ui_config.json`（纯文本事实来源）。修改后运行 `pwsh -NoProfile -File Tools/FairyGUI/Generate-FairyUIFormConfig.ps1`，生成 `Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs` 与 `UGFUIFormId.cs`；不再使用 Excel/Luban UI 表。
+- 纯文本数据表（例如成就表 `Design/Excel/ET/Datas/Achievement.xlsx`）按 ET Luban 配置导出，运行时通过 `Tables.Instance` 读取。
+- 修改后运行现有 Luban 导出流程，不手改 `DT*/DR*` 生成文件。
 
-#### 第三步：创建UI代码（二选一）
+### 第三步：添加 ET 代码
 
-**GameHot模式**
+ModelView（`Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/`）放纯 C# 状态、View 字段、事件委托及 `[EnableClass]` 打开数据：
 
-创建 Presenter（`Game/Hot/Code/UI/`）：
-```csharp
-[FairyUIPresenter(UIFormId.TestForm)]
-public sealed class TestForm : IFairyUIPresenter
-{
-    private UIMainView m_View;
-
-    public void OnViewReady(FairyUIFormContext context)
-    {
-        m_View = context.View as UIMainView;
-        m_View.testButton.onClick.Add(OnTestButtonClick);
-    }
-
-    public void OnOpen(object userData) { }
-
-    public void OnClose(bool isShutdown, object userData)
-    {
-        m_View.testButton.onClick.Remove(OnTestButtonClick);
-        m_View = null;
-    }
-
-    private void OnTestButtonClick(EventContext context)
-    {
-        FairyUIFormService.CloseOwnedForm(m_View);
-    }
-}
-```
-
-`HotEntry.InitializeFairyGUI()` 反射扫描 `[FairyUIPresenter]` 构建注册表。打开UI：
-```csharp
-FairyUIForm form = await FairyUIFormService.OpenFairyUIFormAsync(UIFormId.TestForm);
-```
-
-**ET框架模式**
-
-创建Model层 Component（`ET/Code/ModelView/Client/`）：
 ```csharp
 [ChildOf(typeof(UIComponent))]
-public class UIFormTestComponent : FairyUIFormComponent,
-    IAwake, IFairyUIFormOnViewReady, IFairyUIFormOnOpen, IFairyUIFormOnClose
+public class FairyTestFormComponent : FairyUIFormComponent, IAwake, IFairyUIFormOnViewReady, IFairyUIFormOnOpen, IFairyUIFormOnClose
 {
-    public int ClickCount;
+    public EventCallback1 ConfirmClick;
+    public EntityRef<FairyTestFormComponent> SelfRef;
+    public object OpenData;
 }
 ```
 
-创建Hotfix层 System（`ET/Code/HotfixView/Client/`）：
+HotfixView（`Unity/Assets/Scripts/Game/ET/Code/HotfixView/Client/Module/UI/`）写静态 System，禁止实例字段/静态字段（常量或状态归属 ModelView）：
+
 ```csharp
-[EntitySystemOf(typeof(UIFormTestComponent))]
-[FriendOf(typeof(UIFormTestComponent))]
-public static partial class UIFormTestComponentSystem
+[EntitySystemOf(typeof(FairyTestFormComponent))]
+[FriendOf(typeof(FairyTestFormComponent))]
+public static partial class FairyTestFormComponentSystem
 {
     [EntitySystem]
-    private static void FairyUIFormOnOpen(this UIFormTestComponent self)
+    private static void Destroy(this FairyTestFormComponent self)
     {
-        // 打开逻辑
+        UIComponentSystem.CloseFairyUIFormBeforeComponentDestroy(self, FairyUIFormOnClose);
+    }
+
+    [EntitySystem]
+    private static void FairyUIFormOnViewReady(this FairyTestFormComponent self)
+    {
+        self.SelfRef = self;
+        self.ConfirmClick = _ => OnClick(self.SelfRef);
+        // view = self.View as UITestView; 然后：
+        // self.Listen(view.ConfirmButton.onClick, self.ConfirmClick);
     }
 }
 ```
 
-### UI生命周期方法
+界面 Flow 放在同目录（如 `FairySettingsFlow.cs`），用 `FairyFormFlow.OpenSingleInstanceAsync` / `Close` 或 `FairyInventoryFlow` 管理打开与置顶；打开入口通过 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`。新增界面时在 `FairyGUIBootstrap` 注册 `UGFUIFormId.X -> owner.AddChild<XxxFormComponent>()`；`FairyUIManager` 仅接受 per-open Component Presenter 工厂，不存在类 Presenter 回退。
 
-- `OnInit`: 初始化（仅首次）
-- `OnOpen`: 每次打开时调用
-- `OnUpdate`: 每帧更新
-- `OnPause/OnResume`: 被覆盖/恢复时
-- `OnClose`: 关闭时调用
-- `OnRecycle`: 回收到对象池
+### UI 生命周期与护栏
+
+- 生命周期回调：`IFairyUIFormOnViewReady / OnOpen / OnClose / OnPause / OnResume / OnCover / OnReveal / OnRefocus / OnUpdate`，由 `FairyUIFormComponentSystem` 通过 ET `TypeSystems` 派发。
+- 事件监听在 `OnViewReady` / `OnOpen` 中通过 `self.Listen(view.X.onClick, callback)` 绑定，由 `FairyUIFormComponent` 在 `OnClose` 与 `Dispose` 时自动逆序解绑；Hotfix / HotfixView 禁止直接调用 `EventListener.Add/Remove`（`ET0800`）。异步逻辑捕获 `EntityRef`，owner 销毁后退出。`UIPackage.AddPackage/RemovePackage` 只能经 `FairyUIPackageManager`；禁止 `GameObject.Find*`、`Resources.Load*` 和 UGUI/TMPro 引用（`ET0700–ET0702`，`ET0703` 守卫禁止用 `[SuppressMessage]` 绕过 `ET0700–ET0702`、`ET0800–ET0801`）。
+- HotfixView 不引用 `UnityGameFramework.Runtime.GameEntry`；需要框架服务时放到 ModelView Component 方法（如 `FairyDialogFormComponent.PauseGameIfRequested()`）。
 
 ### UI关键文件位置
 
 | 功能 | 路径 |
 |------|------|
-| UIFormId定义 | `Game/Hot/Code/Generate/UGF/UIFormId.cs` |
-| Luban配置 | `Res/Editor/Luban/dtuiform.json` |
-| FairyGUI 包事实来源 | `Design/FairyGUI/GDK_FGUI/assets/**/*.xml` |
-| descriptor | `Res/UI/FairyGUI/*.json` |
-| UI代码 | `Game/Hot/Code/UI/*.cs` |
-| ET UI框架 | `Game/UI/FairyGUI/` + `ET/Code/*/Module/UI/FairyGUI/` |
+| UI 注册配置（事实来源） | `Design/FairyGUI/ui_config.json` |
+| UI 运行时注册表（生成） | `Unity/Assets/Scripts/Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs` |
+| UIForm ID 常量（生成） | `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/UGFUIFormId.cs` |
+| FairyGUI XML 事实来源 | `Design/FairyGUI/GDK_FGUI/assets/**/*.xml` |
+| descriptor | `Unity/Assets/Res/UI/FairyGUI/*.json` |
+| 强类型视图绑定 | `Unity/Assets/Scripts/Game/Generate/FairyGUI/Package1/` |
+| ET UI 数据/组件/Flow | `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/` |
+| ET UI System | `Unity/Assets/Scripts/Game/ET/Code/HotfixView/Client/Module/UI/` |
+| GDK 运行时底座 | `Unity/Assets/Scripts/Game/UI/FairyGUI/` |
+| 接入文档与验证命令 | `Book/FairyGUI接入.md` |
 
 ## Entity创建流程
 

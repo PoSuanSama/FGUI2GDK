@@ -36,5 +36,23 @@ namespace ET.Analyzer.Custom
             Unity_Game_Hot_Code,
             Unity_Game_Hot_Loader
         ];
+
+        /// <summary>业务运行时程序集：禁止使用 UGUI/TMPro 类型、禁止底层资源/查找/包生命周期直调。</summary>
+        public static readonly string[] Business =
+        [
+            AnalyzeAssembly.Unity_ET_Code_Model,
+            AnalyzeAssembly.Unity_ET_Code_Hotfix,
+            AnalyzeAssembly.Unity_ET_Code_ModelView,
+            AnalyzeAssembly.Unity_ET_Code_HotfixView,
+            Unity_Game_Hot_Code,
+            Unity_Game_Hot_Loader
+        ];
+
+        /// <summary>UI 程序集：源码禁止使用 UGUI/TMPro 类型。</summary>
+        public static readonly string[] Ui =
+        [
+            Unity_Game,
+            .. Business
+        ];
     }
 }

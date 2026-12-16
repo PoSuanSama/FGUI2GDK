@@ -2,8 +2,8 @@
 param(
     [string]$SourceProjectPath = (Join-Path $PSScriptRoot '../../Design/FairyGUI/GDK_FGUI'),
     [string]$ManifestPath = (Join-Path $PSScriptRoot '../../Design/FairyGUI/GDK_FGUI/generated/GDKFairyManifest.json'),
-    [Alias('DtuiformPath', 'LubanPath', 'UIFormDataPath', 'UIFormPath')]
-    [string]$LubanUIFormPath = (Join-Path $PSScriptRoot '../../Unity/Assets/Res/Editor/Luban/dtuiform.json'),
+    [Alias('LubanUIFormPath', 'DtuiformPath', 'LubanPath', 'UIFormDataPath', 'UIFormPath')]
+    [string]$UiConfigPath = (Join-Path $PSScriptRoot '../../Design/FairyGUI/ui_config.json'),
     [string]$OutputPath = (Join-Path $PSScriptRoot '../../Unity/Assets/Res/UI/FairyGUI'),
     [switch]$Check
 )
@@ -129,11 +129,11 @@ function Get-OptionalBoolean {
 
 $sourceRoot = [System.IO.Path]::GetFullPath($SourceProjectPath)
 $manifestFull = [System.IO.Path]::GetFullPath($ManifestPath)
-$lubanFull = [System.IO.Path]::GetFullPath($LubanUIFormPath)
+$configFull = [System.IO.Path]::GetFullPath($UiConfigPath)
 $outputRoot = [System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetFullPath($OutputPath))
 
 $publishPath = Join-Path $sourceRoot 'settings/Publish.json'
-foreach ($path in @($publishPath, $manifestFull, $lubanFull)) {
+foreach ($path in @($publishPath, $manifestFull, $configFull)) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
         throw "Required input is missing: $path"
     }
@@ -142,14 +142,14 @@ foreach ($path in @($publishPath, $manifestFull, $lubanFull)) {
 try {
     $publish = Get-Content -Raw -LiteralPath $publishPath | ConvertFrom-Json
     $manifest = Get-Content -Raw -LiteralPath $manifestFull | ConvertFrom-Json
-    $lubanRows = Get-Content -Raw -LiteralPath $lubanFull | ConvertFrom-Json -NoEnumerate
+    $uiRows = Get-Content -Raw -LiteralPath $configFull | ConvertFrom-Json -NoEnumerate
 }
 catch {
     throw "Descriptor input JSON is invalid: $($_.Exception.Message)"
 }
 
-if ($lubanRows -isnot [System.Array]) {
-    throw "Luban UI form data must be a JSON array: $lubanFull"
+if ($uiRows -isnot [System.Array]) {
+    throw "UI config must be a JSON array: $configFull"
 }
 
 $codeNamespace = [string]$publish.codeGeneration.packageName
@@ -175,35 +175,35 @@ foreach ($pkg in @($manifest.packages)) {
 $seenUiIds = [System.Collections.Generic.HashSet[int]]::new()
 $seenCsNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 $seenAssetNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($row in @($lubanRows)) {
-    $rowContext = 'Luban UI row'
+foreach ($row in @($uiRows)) {
+    $rowContext = 'UI config row'
     $uiId = Get-RequiredPositiveInt32 $row 'Id' $rowContext
-    $csName = Get-RequiredString $row 'CSName' "Luban UI row '$uiId'"
-    $assetName = Get-RequiredString $row 'AssetName' "Luban UI row '$csName'"
-    $null = Get-RequiredString $row 'UIGroupName' "Luban UI row '$csName'"
-    $null = Get-RequiredBoolean $row 'AllowMultiInstance' "Luban UI row '$csName'"
-    $null = Get-RequiredBoolean $row 'PauseCoveredUIForm' "Luban UI row '$csName'"
+    $csName = Get-RequiredString $row 'CSName' "UI config row '$uiId'"
+    $assetName = Get-RequiredString $row 'AssetName' "UI config row '$csName'"
+    $null = Get-RequiredString $row 'UIGroupName' "UI config row '$csName'"
+    $null = Get-RequiredBoolean $row 'AllowMultiInstance' "UI config row '$csName'"
+    $null = Get-RequiredBoolean $row 'PauseCoveredUIForm' "UI config row '$csName'"
 
     if (-not $seenUiIds.Add($uiId)) {
-        throw "Duplicate Luban UI Id '$uiId'."
+        throw "Duplicate UI config Id '$uiId'."
     }
     if (-not $seenCsNames.Add($csName)) {
-        throw "Duplicate Luban UI CSName '$csName'."
+        throw "Duplicate UI config CSName '$csName'."
     }
     if (-not $seenAssetNames.Add($assetName)) {
-        throw "Duplicate Luban UI AssetName '$assetName'."
+        throw "Duplicate UI config AssetName '$assetName'."
     }
 }
 
 $descriptorFiles = [System.Collections.Generic.List[object]]::new()
 $expectedFileNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($row in @($lubanRows)) {
-    $uiId = Get-RequiredPositiveInt32 $row 'Id' 'Luban UI row'
-    $csName = Get-RequiredString $row 'CSName' "Luban UI row '$uiId'"
-    $uiAssetName = Get-RequiredString $row 'AssetName' "Luban UI row '$csName'"
-    $uiGroupName = Get-RequiredString $row 'UIGroupName' "Luban UI row '$csName'"
-    $allowMultiInstance = Get-RequiredBoolean $row 'AllowMultiInstance' "Luban UI row '$csName'"
-    $pauseCoveredUIForm = Get-RequiredBoolean $row 'PauseCoveredUIForm' "Luban UI row '$csName'"
+foreach ($row in @($uiRows)) {
+    $uiId = Get-RequiredPositiveInt32 $row 'Id' 'UI config row'
+    $csName = Get-RequiredString $row 'CSName' "UI config row '$uiId'"
+    $uiAssetName = Get-RequiredString $row 'AssetName' "UI config row '$csName'"
+    $uiGroupName = Get-RequiredString $row 'UIGroupName' "UI config row '$csName'"
+    $allowMultiInstance = Get-RequiredBoolean $row 'AllowMultiInstance' "UI config row '$csName'"
+    $pauseCoveredUIForm = Get-RequiredBoolean $row 'PauseCoveredUIForm' "UI config row '$csName'"
     $fullScreen = Get-OptionalBoolean $row 'FullScreen'
 
     $packageName = Get-OptionalString $row 'PackageName'
@@ -212,11 +212,11 @@ foreach ($row in @($lubanRows)) {
         continue
     }
     if ([string]::IsNullOrWhiteSpace($packageName) -or [string]::IsNullOrWhiteSpace($componentName)) {
-        throw "Luban UI row '$csName' must provide both PackageName and ComponentName for a FairyGUI form."
+        throw "UI config row '$csName' must provide both PackageName and ComponentName for a FairyGUI form."
     }
 
     if (-not $packageByName.ContainsKey($packageName)) {
-        throw "Luban UI row '$csName' references unknown package '$packageName'."
+        throw "UI config row '$csName' references unknown package '$packageName'."
     }
     $pkg = $packageByName[$packageName]
 
@@ -224,7 +224,7 @@ foreach ($row in @($lubanRows)) {
         [string]$_.type -ceq 'component' -and [string]$_.name -ceq ($componentName + '.xml')
     })
     if ($components.Count -ne 1) {
-        throw "Luban UI row '$csName' references unknown component '$componentName' in package '$packageName'."
+        throw "UI config row '$csName' references unknown component '$componentName' in package '$packageName'."
     }
     $component = $components[0]
     $componentId = Get-RequiredString $component 'id' "Manifest component '$packageName/$componentName'"
@@ -234,7 +234,7 @@ foreach ($row in @($lubanRows)) {
     $dependencies = @(Get-OrdinalSortedStrings ([string[]]@($pkg.dependencies | ForEach-Object { [string]$_ })))
     $fileBaseName = [System.IO.Path]::GetFileName($uiAssetName)
     if ([string]::IsNullOrWhiteSpace($fileBaseName)) {
-        throw "Luban UI AssetName '$uiAssetName' for '$csName' has no descriptor basename."
+        throw "UI config AssetName '$uiAssetName' for '$csName' has no descriptor basename."
     }
     $fileName = $fileBaseName + '.json'
     if (-not $expectedFileNames.Add($fileName)) {

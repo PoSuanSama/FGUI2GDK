@@ -1,4 +1,4 @@
-﻿using Game;
+using Game;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,7 +11,7 @@ namespace ET.Client
 		[EntitySystem]
 		private static void Awake(this LSCameraComponent self)
 		{
-			self.Camera = GameEntry.Camera.CurrentSceneCamera;
+			self.UseCurrentSceneCamera();
 			self.Camera.transform.rotation = Quaternion.Euler(new Vector3(20, 0, 0));
 		}
 		

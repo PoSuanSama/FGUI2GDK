@@ -97,6 +97,41 @@ namespace ET
                 throw new InvalidOperationException("Safe area re-apply was not idempotent.");
             }
 
+            // 安全区小于 1280x720 设计基准时，页面应保持基准布局并等比缩小、居中，完整落在安全区内。
+            float designWidth = FairyUIManager.DesignResolutionX;
+            float designHeight = FairyUIManager.DesignResolutionY;
+            const float fit = 0.9f;
+            Rect narrow = new Rect(
+                (screenWidth - designWidth * fit * scaleFactor) * 0.5f,
+                (screenHeight - designHeight * fit * scaleFactor) * 0.5f,
+                designWidth * fit * scaleFactor,
+                designHeight * fit * scaleFactor);
+            groupHelper.ApplySafeAreaRect(narrow);
+            float narrowWidth = narrow.width / scaleFactor;
+            float narrowHeight = narrow.height / scaleFactor;
+            if (Mathf.Abs(safeAreaContainer.width - narrowWidth) > 0.5f ||
+                Mathf.Abs(safeAreaContainer.height - narrowHeight) > 0.5f)
+            {
+                throw new InvalidOperationException(
+                    $"Narrow safe area container mismatch: size=({safeAreaContainer.width},{safeAreaContainer.height}) " +
+                    $"expected=({narrowWidth},{narrowHeight}).");
+            }
+
+            float expectedFit = Mathf.Min(1f, narrowWidth / designWidth, narrowHeight / designHeight);
+            if (Mathf.Abs(view.scaleX - expectedFit) > 0.001f ||
+                Mathf.Abs(view.scaleY - expectedFit) > 0.001f ||
+                Mathf.Abs(view.width - designWidth) > 0.5f ||
+                Mathf.Abs(view.height - designHeight) > 0.5f ||
+                view.x < -0.5f || view.y < -0.5f ||
+                view.x + view.width * view.scaleX > narrowWidth + 0.5f ||
+                view.y + view.height * view.scaleY > narrowHeight + 0.5f)
+            {
+                throw new InvalidOperationException(
+                    $"Narrow safe area form fit failed: scale=({view.scaleX},{view.scaleY}) " +
+                    $"size=({view.width},{view.height}) pos=({view.x},{view.y}) " +
+                    $"expectedScale={expectedFit} safe=({narrowWidth},{narrowHeight}).");
+            }
+
             // 恢复真实屏幕安全区,让后续冒烟在正常布局下运行。
             groupHelper.ApplySafeAreaRect(Screen.safeArea);
             await UniTask.Yield(PlayerLoopTiming.Update);

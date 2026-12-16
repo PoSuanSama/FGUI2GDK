@@ -25,6 +25,12 @@ namespace ET.Client
         /// </summary>
         public EventCallback1 OpenInventoryClick;
 
+        public EventCallback1 OpenSettingsClick;
+
+        public EventCallback1 OpenAchievementClick;
+
+        public EventCallback1 OpenHudClick;
+
         public EventCallback1 RefreshClick;
 
         /// <summary>

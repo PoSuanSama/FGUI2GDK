@@ -1,8 +1,9 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ET.Client
 {
 	[ComponentOf(typeof(Room))]
+	[EnableMethod]
 	public class LSCameraComponent : Entity, IAwake, ILateUpdate
 	{
 		// 战斗摄像机
@@ -38,5 +39,10 @@ namespace ET.Client
 		}
 
 		public int index;
+
+		public void UseCurrentSceneCamera()
+		{
+			this.Camera = global::Game.GameEntry.Camera.CurrentSceneCamera;
+		}
 	}
 }

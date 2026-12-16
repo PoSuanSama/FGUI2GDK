@@ -8,7 +8,7 @@ Book 解释“怎么做、为什么这样做、产物在哪里”。主 README �
 
 1. [快速开始](快速开始.md)
 2. [项目结构与模式选择](Project结构.md)
-3. 按所选模式阅读 [UI 开发](UI开发.md) 与 [Entity 开发](Entity开发.md)
+3. 阅读 [UI 开发](UI开发.md)（FairyGUI 接入以 [FairyGUI 接入](FairyGUI接入.md) 为准）与 [Entity 开发](Entity开发.md)
 
 ### 配置与代码生成
 
@@ -29,7 +29,7 @@ Book 解释“怎么做、为什么这样做、产物在哪里”。主 README �
 | --- | --- | --- | --- |
 | 上手 | [快速开始](快速开始.md) | 已实现 | 环境、编译、模式选择与运行 |
 | 架构 | [项目结构与模式选择](Project结构.md) | 已实现 | 代码放哪里、模块如何切换 |
-| 开发 | [UI 开发](UI开发.md) | 已实现 | GameHot UI 与 ETUI 的完整流程 |
+| 开发 | [UI 开发](UI开发.md) | 已实现 | ET + FairyGUI UI 的唯一工作流（GameHot Presenter 已移除） |
 | 开发 | [Entity 开发](Entity开发.md) | 已实现 | GameHot Entity 与 ETEntity 的完整流程 |
 | 配置 | [Luban 配置](Luban配置.md) | 已实现 | 多工程并行导出、生成物与排错 |
 | 配置 | [多语言](多语言.md) | 已实现 | Excel、运行时加载与编辑器预览 |

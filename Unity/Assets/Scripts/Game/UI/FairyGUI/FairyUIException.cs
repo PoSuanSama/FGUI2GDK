@@ -14,10 +14,7 @@ namespace Game
         /// <summary>管理器尚未 Initialize 或已 Shutdown。</summary>
         ManagerNotInitialized,
 
-        /// <summary>Luban UI 表在限定帧内未就绪。</summary>
-        UIFormTableNotReady,
-
-        /// <summary>UI ID 在 Luban 表中不存在。</summary>
+        /// <summary>UI ID 未在 ui_config.json 中声明。</summary>
         UIFormNotConfigured,
 
         /// <summary>单实例界面已加载或正在加载。</summary>

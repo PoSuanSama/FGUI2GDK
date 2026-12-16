@@ -10,11 +10,12 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = [System.IO.Path]::GetFullPath($RepoRoot)
 $binDir = Join-Path $repoRoot 'Bin'
 $toolExe = Join-Path $binDir 'Tool.exe'
-$descriptorGenerator = Join-Path $PSCmdlet.MyInvocation.MyCommand.Path '..\Generate-FairyUIFormDescriptors.ps1'
-$runtimeManifestGenerator = Join-Path $PSCmdlet.MyInvocation.MyCommand.Path '..\Generate-FairyRuntimeManifest.ps1'
-$localizationGenerator = Join-Path $PSCmdlet.MyInvocation.MyCommand.Path '..\Generate-FairyLocalizationXml.ps1'
-$projectValidator = Join-Path $PSCmdlet.MyInvocation.MyCommand.Path '..\Test-GDKProject.ps1'
-$packageBinderRegistryGenerator = Join-Path $PSCmdlet.MyInvocation.MyCommand.Path '..\Generate-FairyPackageBinderRegistry.ps1'
+$formConfigGenerator = Join-Path $PSScriptRoot 'Generate-FairyUIFormConfig.ps1'
+$descriptorGenerator = Join-Path $PSScriptRoot 'Generate-FairyUIFormDescriptors.ps1'
+$runtimeManifestGenerator = Join-Path $PSScriptRoot 'Generate-FairyRuntimeManifest.ps1'
+$localizationGenerator = Join-Path $PSScriptRoot 'Generate-FairyLocalizationXml.ps1'
+$projectValidator = Join-Path $PSScriptRoot 'Test-GDKProject.ps1'
+$packageBinderRegistryGenerator = Join-Path $PSScriptRoot 'Generate-FairyPackageBinderRegistry.ps1'
 $unityProject = [System.IO.Path]::GetFullPath((Join-Path $repoRoot $UnityProject))
 $bridgeSession = Join-Path $repoRoot '.agents/skills/gdk-development-workflow/scripts/bridge_session.py'
 
@@ -39,6 +40,11 @@ if (-not (Test-Path -LiteralPath $projectValidator -PathType Leaf)) {
     throw "FairyGUI project validator not found: $projectValidator"
 }
 & $projectValidator -ProjectPath (Join-Path $repoRoot 'Design/FairyGUI/GDK_FGUI')
+
+if (-not (Test-Path -LiteralPath $formConfigGenerator -PathType Leaf)) {
+    throw "UI form config generator not found: $formConfigGenerator"
+}
+& $formConfigGenerator
 
 if (-not (Test-Path -LiteralPath $descriptorGenerator -PathType Leaf)) {
     throw "Descriptor generator not found: $descriptorGenerator"
@@ -81,6 +87,7 @@ if ($LASTEXITCODE -ne 0) {
     success = $true
     repoRoot = $repoRoot
     lubanSkipped = [bool]$SkipLuban
+    formConfigGenerator = $formConfigGenerator
     descriptorGenerator = $descriptorGenerator
     runtimeManifestGenerator = $runtimeManifestGenerator
     packageBinderRegistryGenerator = $packageBinderRegistryGenerator

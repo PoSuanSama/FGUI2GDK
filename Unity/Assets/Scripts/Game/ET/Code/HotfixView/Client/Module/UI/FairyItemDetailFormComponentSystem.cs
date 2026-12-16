@@ -59,12 +59,12 @@ namespace ET.Client
             self.OpenOverlayClick = context => OpenOverlayAsync(selfRef).Forget();
             self.CloseClick = context => CloseDetail(selfRef);
 
-            view.WindowFrame.onDragStart.Add(self.DragStart);
-            view.WindowFrame.onDragMove.Add(self.DragMove);
-            view.WindowFrame.onDragEnd.Add(self.DragEnd);
-            view.WindowFrame.onClick.Add(self.WindowClick);
-            view.OpenOverlayButton.onClick.Add(self.OpenOverlayClick);
-            view.CloseButton.onClick.Add(self.CloseClick);
+            self.Listen(view.WindowFrame.onDragStart, self.DragStart);
+            self.Listen(view.WindowFrame.onDragMove, self.DragMove);
+            self.Listen(view.WindowFrame.onDragEnd, self.DragEnd);
+            self.Listen(view.WindowFrame.onClick, self.WindowClick);
+            self.Listen(view.OpenOverlayButton.onClick, self.OpenOverlayClick);
+            self.Listen(view.CloseButton.onClick, self.CloseClick);
         }
 
         [EntitySystem]
@@ -100,12 +100,6 @@ namespace ET.Client
             UIItemDetailWindow view = self.View as UIItemDetailWindow;
             if (view != null)
             {
-                view.WindowFrame.onDragStart.Remove(self.DragStart);
-                view.WindowFrame.onDragMove.Remove(self.DragMove);
-                view.WindowFrame.onDragEnd.Remove(self.DragEnd);
-                view.WindowFrame.onClick.Remove(self.WindowClick);
-                view.OpenOverlayButton.onClick.Remove(self.OpenOverlayClick);
-                view.CloseButton.onClick.Remove(self.CloseClick);
                 view.WindowFrame.draggable = false;
             }
 

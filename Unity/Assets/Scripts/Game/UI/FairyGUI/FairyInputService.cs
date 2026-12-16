@@ -20,7 +20,7 @@ namespace Game
     /// 工程 activeInputHandler=1(仅新 Input System),统一走设备轮询。
     /// 导航/确认/取消逻辑拆成可直测方法,冒烟测试不经输入模拟即可验证。
     /// </summary>
-    public sealed class FairyInputService : IPlayerLoopItem
+    public sealed class FairyInputService
     {
         // UniTask removes an item only after MoveNext returns false. A per-initialize token
         // lets a stopped item retire even when the service is initialized again first.
@@ -108,12 +108,6 @@ namespace Game
             PlayerLoopRegistration registration = m_PlayerLoopRegistration;
             m_PlayerLoopRegistration = null;
             registration?.Deactivate();
-        }
-
-        public bool MoveNext()
-        {
-            PlayerLoopRegistration registration = m_PlayerLoopRegistration;
-            return registration != null && MoveNext(registration);
         }
 
         private bool MoveNext(PlayerLoopRegistration registration)
@@ -227,7 +221,7 @@ namespace Game
             }
 
             DisplayObject focused = stage.focus;
-            Container navRoot = FindNavRoot(focused);
+            Container navRoot = FindTabStopRoot(focused);
             if (navRoot == null)
             {
                 // 无焦点根:取最上层窗体的视图作为焦点根候选。
@@ -348,7 +342,7 @@ namespace Game
             return top;
         }
 
-        private static Container FindNavRoot(DisplayObject from)
+        private static Container FindTabStopRoot(DisplayObject from)
         {
             DisplayObject element = from;
             while (element != null)
@@ -382,18 +376,7 @@ namespace Game
                 return null;
             }
 
-            DisplayObject element = view;
-            while (element != null)
-            {
-                if (element is Container container && container.tabStopChildren)
-                {
-                    return container;
-                }
-
-                element = element.parent;
-            }
-
-            return null;
+            return FindTabStopRoot(view);
         }
 
         private static List<DisplayObject> CollectFocusable(Container root)
@@ -446,6 +429,8 @@ namespace Game
             }
 
             Vector2 origin = focused.LocalToGlobal(Vector2.zero);
+            bool horizontalAxis = horizontal != 0;
+            int direction = horizontalAxis ? horizontal : vertical;
             float bestDistance = float.MaxValue;
             int bestIndex = index;
             for (int i = 0; i < candidates.Count; i++)
@@ -456,44 +441,19 @@ namespace Game
                 }
 
                 Vector2 delta = candidates[i].LocalToGlobal(Vector2.zero) - origin;
-                // 主方向优先:先按输入方向过滤,再按距离取最近。
-                if (horizontal != 0)
+                // 主方向优先:先按输入方向过滤,再按距离取最近(主轴权重 4)。
+                float primary = horizontalAxis ? delta.x : delta.y;
+                float secondary = horizontalAxis ? delta.y : delta.x;
+                if (primary * direction <= 0f)
                 {
-                    if (horizontal > 0 && delta.x <= 0f)
-                    {
-                        continue;
-                    }
-
-                    if (horizontal < 0 && delta.x >= 0f)
-                    {
-                        continue;
-                    }
-
-                    float distance = delta.x * delta.x * 4f + delta.y * delta.y;
-                    if (distance < bestDistance)
-                    {
-                        bestDistance = distance;
-                        bestIndex = i;
-                    }
+                    continue;
                 }
-                else
+
+                float distance = primary * primary * 4f + secondary * secondary;
+                if (distance < bestDistance)
                 {
-                    if (vertical > 0 && delta.y <= 0f)
-                    {
-                        continue;
-                    }
-
-                    if (vertical < 0 && delta.y >= 0f)
-                    {
-                        continue;
-                    }
-
-                    float distance = delta.y * delta.y * 4f + delta.x * delta.x;
-                    if (distance < bestDistance)
-                    {
-                        bestDistance = distance;
-                        bestIndex = i;
-                    }
+                    bestDistance = distance;
+                    bestIndex = i;
                 }
             }
 

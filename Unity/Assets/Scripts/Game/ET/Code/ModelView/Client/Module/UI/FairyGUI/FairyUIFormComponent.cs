@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using FairyGUI;
 using Game;
 using MemoryPack;
@@ -8,13 +10,10 @@ namespace ET.Client
     /// <summary>
     /// ET 侧 FairyGUI 界面的 Entity 状态基类。
     ///
-    /// 与原 UGFUIForm(8b39d6cc 删除前)同构:状态保存在非热更的 ModelView,
-    /// 行为由 HotfixView 的 static System 提供,经 <see cref="FairyUIFormSystemDispatcher"/>
-    /// 运行时派发。Hotfix 程序集不允许声明字段/属性(ET0004),因此状态必须留在此处。
-    ///
-    /// 直接实现 <see cref="IFairyUIPresenter"/>,不再经 Adapter 中转:
-    /// 生命周期回调先把数据写入本组件,再派发到 HotfixView 的 Entity System。
-    /// 实例作为 UIComponent 的子 Entity 持有,per-open 创建,关闭后自行销毁。
+    /// 状态保存在 ModelView；行为由 HotfixView 的静态 System 提供，经
+    /// <see cref="FairyUIFormSystemDispatcher"/> 运行时派发。Hotfix 程序集不允许声明字段/属性
+    /// (ET0004)。生命周期回调先把数据写入本组件，再派发到 HotfixView。
+    /// 实例作为 UIComponent 的子 Entity 持有，每次打开创建，关闭后自行销毁。
     /// </summary>
     [EnableMethod]
     public class FairyUIFormComponent : Entity, IDestroy, IFairyUIPresenter
@@ -24,8 +23,7 @@ namespace ET.Client
         public FairyUIForm FairyForm { get; set; }
 
         /// <summary>
-        /// 窗体级上下文所有者(Widget/事件/资源容器),由 FairyUIPresenterAdapter 注入;
-        /// 宿主关闭时先清 Component 引用再清上下文。
+        /// 本次打开的上下文（Widget 容器、事件、资源租约）。关闭时先清组件引用，再释放上下文。
         /// </summary>
         [BsonIgnore]
         [MemoryPackIgnore]
@@ -42,6 +40,10 @@ namespace ET.Client
         [BsonIgnore]
         [MemoryPackIgnore]
         public bool IsShutdown { get; set; }
+
+        [BsonIgnore]
+        [MemoryPackIgnore]
+        private List<ListenerBinding> m_Listeners;
 
         /// <summary>
         /// 当前窗体的 GF serial ID;尚未打开时为 0。
@@ -74,6 +76,7 @@ namespace ET.Client
             }
             finally
             {
+                ClearListeners();
                 // 宿主随后清理上下文(Widget/事件/资源);这里先摘除组件引用。
                 FairyForm = null;
                 Context = null;
@@ -82,6 +85,69 @@ namespace ET.Client
                 IsShutdown = false;
                 // per-open 实例:关闭后销毁,由 UIComponent owner 的 Destroy 级联兜底。
                 Dispose();
+            }
+        }
+
+        public void Listen(EventListener listener, EventCallback0 callback)
+        {
+            listener.Add(callback);
+            AddBinding(new ListenerBinding(listener, callback));
+        }
+
+        public void Listen(EventListener listener, EventCallback1 callback)
+        {
+            listener.Add(callback);
+            AddBinding(new ListenerBinding(listener, callback));
+        }
+
+        public override void Dispose()
+        {
+            ClearListeners();
+            base.Dispose();
+        }
+
+        private void AddBinding(ListenerBinding binding)
+        {
+            m_Listeners ??= new List<ListenerBinding>();
+            m_Listeners.Add(binding);
+        }
+
+        private void ClearListeners()
+        {
+            if (m_Listeners == null)
+            {
+                return;
+            }
+
+            for (int i = m_Listeners.Count - 1; i >= 0; i--)
+            {
+                m_Listeners[i].Remove();
+            }
+
+            m_Listeners.Clear();
+        }
+
+        private readonly struct ListenerBinding
+        {
+            private readonly EventListener m_Listener;
+            private readonly Delegate m_Callback;
+
+            public ListenerBinding(EventListener listener, Delegate callback)
+            {
+                m_Listener = listener;
+                m_Callback = callback;
+            }
+
+            public void Remove()
+            {
+                if (m_Callback is EventCallback0 callback0)
+                {
+                    m_Listener.Remove(callback0);
+                }
+                else
+                {
+                    m_Listener.Remove((EventCallback1)m_Callback);
+                }
             }
         }
 

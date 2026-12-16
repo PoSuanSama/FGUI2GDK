@@ -53,7 +53,7 @@ function Invoke-AgentJson {
     # .py 脚本不能直接作为 CreateProcess 的可执行文件,改用 python 启动并把脚本
     # 路径前置到参数列表;.exe/命令路径保持原行为。
     if ([System.IO.Path]::GetExtension($Executable) -eq '.py') {
-        $python = (Get-Command 'python' -CommandType Application -ErrorAction SilentlyContinue)
+        $python = Get-Command 'python' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($null -eq $python) {
             throw "fgui-agent '$Stage' requires python on PATH to run '$Executable'."
         }

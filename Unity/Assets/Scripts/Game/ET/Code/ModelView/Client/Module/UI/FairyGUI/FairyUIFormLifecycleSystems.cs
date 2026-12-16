@@ -5,15 +5,13 @@ namespace ET.Client
     /// <summary>
     /// FairyGUI 界面生命周期契约与 System 基类。
     ///
-    /// 与原 GDK 的 UGFUIForm 生命周期(8b39d6cc 删除前)同构:
-    /// - ModelView 定义 marker 接口与抽象 System 基类(状态与契约);
-    /// - HotfixView 用 [EntitySystem] 静态方法实现行为,源生成器按方法名生成具体 System;
-    /// - 生成类携带 [EntitySystem],由 EntitySystemSingleton.Awake 自动注册进 TypeSystems;
-    /// - FairyUIFormSystemDispatcher 在运行时查表派发,非热更层无需静态引用 HotfixView。
+    /// ModelView 定义 marker 接口与抽象 System 基类（状态与契约）；
+    /// HotfixView 用 [EntitySystem] 静态方法实现行为，源生成器按方法名生成具体 System，
+    /// 由 EntitySystemSingleton.Awake 注册进 TypeSystems；
+    /// FairyUIFormSystemDispatcher 在运行时查表派发，非热更层无需静态引用 HotfixView。
     ///
-    /// 生命周期数据( userData / isShutdown )先写入 FairyUIFormComponent 状态,
-    /// 再由适配器派发;System 方法只接收 Component,不携带额外数据参数,
-    /// 以避免接口 Run 参数与生成类泛型参数不一致(原 UGFUIForm 同样不在派发中传递数据)。
+    /// 生命周期数据（userData / isShutdown）先写入 FairyUIFormComponent 状态，再派发到 System。
+    /// System 方法只接收 Component，不携带额外数据参数，与接口 Run 的签名保持一致。
     /// </summary>
 
     public interface IFairyUIFormOnViewReady

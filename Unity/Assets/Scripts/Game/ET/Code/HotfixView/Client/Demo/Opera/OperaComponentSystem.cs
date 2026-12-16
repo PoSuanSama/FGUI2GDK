@@ -20,7 +20,7 @@ namespace ET.Client
         {
             if (Mouse.current.rightButton.wasPressedThisFrame)
             {
-                Ray ray = GameEntry.Camera.CurrentSceneCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+                Ray ray = self.ScreenPointToRay(Mouse.current.position.ReadValue());
                 RaycastHit hit;
                 if (Physics.Raycast(ray, out hit, 1000, self.mapMask))
                 {

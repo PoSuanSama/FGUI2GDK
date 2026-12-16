@@ -13,7 +13,6 @@ namespace Game
 {
 public partial class TablesComponent
 {
-    public DTUIForm DTUIForm { private set; get; }
     public DTEntity DTEntity { private set; get; }
     public DTScene DTScene { private set; get; }
     public DTSound DTSound { private set; get; }
@@ -28,12 +27,9 @@ public partial class TablesComponent
     {
         TablesMemory.BeginRecord();
 
-        _tables = new System.Collections.Generic.Dictionary<string, IDataTable>(7);
-        var loadTasks = new System.Collections.Generic.List<Cysharp.Threading.Tasks.UniTask>(7);
+        _tables = new System.Collections.Generic.Dictionary<string, IDataTable>(6);
+        var loadTasks = new System.Collections.Generic.List<Cysharp.Threading.Tasks.UniTask>(6);
 
-        DTUIForm = new DTUIForm(() => loader("dtuiform"));
-        loadTasks.Add(DTUIForm.LoadAsync());
-        _tables.Add("DTUIForm", DTUIForm);
         DTEntity = new DTEntity(() => loader("dtentity"));
         loadTasks.Add(DTEntity.LoadAsync());
         _tables.Add("DTEntity", DTEntity);
@@ -62,7 +58,6 @@ public partial class TablesComponent
 
     private void ResolveRef()
     {
-        DTUIForm.ResolveRef(this);
         DTEntity.ResolveRef(this);
         DTScene.ResolveRef(this);
         DTSound.ResolveRef(this);

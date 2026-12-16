@@ -1,228 +1,76 @@
-# UI 开发
+# UI 开发（ET + FairyGUI）
 
-FairyGUI 作为 GDK Player UI 的唯一视图后端接入 GF 的完整说明见 [FairyGUI 接入](FairyGUI接入.md)。
+FairyGUI 是 GDK Player UI 的唯一视图后端，业务 UI 统一走 ET：**ModelView 放纯 C# 状态、视图字段与打开数据；HotfixView 写静态 System；Flow 负责打开、置顶与关闭**。GameHot 不再初始化 FairyGUI，也没有 `[FairyUIPresenter]`、`FairyPresenterBase` 或 Presenter 注册表。
 
-GDK 的 UI 配置统一由 GF `IUIManager`（经 `FairyUIManager`）管理。业务层可选择 GameHot 的 MonoBehaviour 工作流，或 ET 的 Entity/System 工作流；两者共享 UI 表、资源路径、UIGroup、descriptor 校验和 GF 生命周期。
+完整的架构、发布流水线、Agent Bridge、配置来源与验证命令以 [FairyGUI 接入](FairyGUI接入.md) 为准；本文只给日常开发的最小流程。
 
-## 共同配置链路
+## 目录归属
 
-```text
-Design/FairyGUI/GDK_FGUI/assets/**/*.xml
-  → FairyGUI publish（官方 C# 绑定 + Package1_fui.bytes）
+| 内容 | 路径 |
+| --- | --- |
+| FairyGUI XML 事实来源 | `Design/FairyGUI/GDK_FGUI/assets/**/*.xml` |
+| 强类型视图绑定（生成，不手改） | `Unity/Assets/Scripts/Game/Generate/FairyGUI/Package1/` |
+| UI 注册配置（唯一事实来源） | `Design/FairyGUI/ui_config.json` |
+| UI 运行时注册表（生成，不手改） | `Unity/Assets/Scripts/Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs` |
+| UI ID 常量（生成，不手改） | `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/UGFUIFormId.cs` |
+| descriptor | `Unity/Assets/Res/UI/FairyGUI/*.json` |
+| ModelView 数据 / Component / Flow | `Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/` |
+| HotfixView 静态 System | `Unity/Assets/Scripts/Game/ET/Code/HotfixView/Client/Module/UI/` |
+| 运行时底座（GF `IUIManager`、FairyGUI 宿主） | `Unity/Assets/Scripts/Game/UI/FairyGUI/` |
 
-Design/Excel/GameHot|ET/Datas/Game/UI.xlsx
-  → Luban 导出
-  → dtuiform.json + UIFormId.cs / UGFUIFormId.cs
+## 新增或修改界面
 
-Luban UI 身份/策略 + settings/GDK.json 映射 + manifest
-  → Generate-FairyUIFormDescriptors.ps1
-  → Assets/Res/UI/FairyGUI/<CSName>.json
-```
-
-打开链（GameHot 与 ET 共用）：
-
-```text
-FairyUIManager.OpenFairyUIFormAsync(uiId, userData, ownerToken)
-  → DRUIForm + descriptor 双重校验
-  → 包租约 → 本地化 → CreateObject → Presenter → GF OpenUIForm
-```
-
-### UI 表字段
-
-| 字段 | 含义 | 要点 |
-| --- | --- | --- |
-| `Id` | UI 类型编号 | 全表唯一，运行时打开接口使用 |
-| `CSName` | 生成的常量名 | 必须是合法且唯一的 C# 标识符 |
-| `Desc` | 描述 | 同时写入生成代码注释 |
-| `AssetName` | 资源名 | 对应 `Assets/Res/UI/FairyGUI/<AssetName>.json` descriptor 路径 |
-| `UIGroupName` | GF UI 分组 | 必须已在启动入口注册（Default/Pop/Message/Guide/RuntimeInspector） |
-| `AllowMultiInstance` | 是否允许多实例 | 弹窗类通常开启，主界面通常关闭 |
-| `PauseCoveredUIForm` | 被覆盖时是否暂停 | 决定 Pause/Resume 生命周期 |
-
-GameHot 表位于 `Design/Excel/GameHot/Datas/Game/UI.xlsx`，ET 表位于 `Design/Excel/ET/Datas/Game/UI.xlsx`。
-
-## GameHot UI
-
-### 1. 设计 FairyGUI 组件
-
-在 `Design/FairyGUI/GDK_FGUI/assets/Package1/` 下创建组件 XML（编辑器同步流程见 [FairyGUI 接入](FairyGUI接入.md)），发布后获得强类型绑定（`Game.FairyGUI.Package1` 命名空间）。
-
-### 2. 添加 UI 表记录
-
-在 GameHot 的 `UI.xlsx` 增加记录：
-
-| Id | CSName | AssetName | UIGroupName | AllowMultiInstance | PauseCoveredUIForm |
-| --- | --- | --- | --- | --- | --- |
-| 103 | `TestForm` | `FairyGUI/TestForm` | `Default` | false | true |
-
-执行 Luban 导出，常量生成到 `Unity/Assets/Scripts/Game/Hot/Code/Generate/UGF/UIFormId.cs`。运行 `Generate-FairyUIFormDescriptors.ps1` 生成 descriptor。
-
-### 3. 创建 Presenter
-
-```csharp
-using FairyGUI;
-using Game.FairyGUI.Package1;
-using UnityGameFramework.Runtime;
-
-namespace Game.Hot
-{
-    [FairyUIPresenter(UIFormId.TestForm)]
-    public sealed class TestForm : IFairyUIPresenter
-    {
-        private UITestForm m_View;
-
-        public void OnViewReady(FairyUIFormContext context)
-        {
-            // context.View 是官方绑定的强类型 GComponent。
-            m_View = context.View as UITestForm;
-            m_View.testButton.onClick.Add(OnTestButtonClick);
-        }
-
-        public void OnOpen(object userData)
-        {
-        }
-
-        public void OnClose(bool isShutdown, object userData)
-        {
-            m_View.testButton.onClick.Remove(OnTestButtonClick);
-            m_View = null;
-        }
-
-        private void OnTestButtonClick(EventContext context)
-        {
-            FairyUIFormService.CloseOwnedForm(m_View);
-        }
-
-        // OnPause / OnResume / OnCover / OnReveal / OnRefocus / OnUpdate 按需实现。
-    }
-}
-```
-
-`HotEntry.InitializeFairyGUI()` 使用 Unity Editor 生成的静态 Presenter 工厂表和工具生成的静态 Package Binder 分发表。Presenter 工厂由已编译的 `[FairyUIPresenter]` 属性生成；通过 `GameHot/FairyGUI/Generate Presenter Registry` 更新，并用 `GameHot/FairyGUI/Validate Presenter Registry` 校验。Package Binder 表由 `Invoke-FairyGUIPipeline.ps1` 在刷新 FairyGUI manifest 后生成，按 `Publish.json` 中的 namespace/代码路径设置引用官方 Binder，并为依赖绑定注册所有 manifest 包。新增或移除 Presenter 后，等待 Unity 编译完成再运行对应 Editor 入口；新增包则先发布官方 Binder，再运行生成流水线。公开的 `FairyUIPresenterRegistryBuilder.Build(Assembly)` 保留作兼容和验证路径。ET IL2CPP Player 仍需单独验证。`OnViewReady` 收到的 `context` 携带 Widget/Event/Resource 容器（随窗体级联清理），`context.Form` 在 GF OnInit 之后才回填。
-
-### 4. 打开界面
-
-```csharp
-FairyUIForm form = await FairyUIFormService.OpenFairyUIFormAsync(
-    UIFormId.TestForm, userData, ownerToken);
-```
-
-owner token 在打开成功后持续拥有窗体，取消按 serial ID 关闭。对话框使用 `DialogParams` + `FairyDialogFlow.Open`（契约与旧 UGUI DialogParams 等价）。
-
-## ET UI
-
-ET 全部界面走 Component/System 打开链：状态在 ModelView Component，行为在 HotfixView 静态 System，经 `EntitySystemSingleton.TypeSystems` 派发。`UIComponent` 是 UI 的所有者（per-open CTS、owned serial/CTS），`Destroy` 固定执行 cancel pending → close owned → dispose CTS。
-
-### 1. ModelView Component
-
-```csharp
-using ET.Client;
-using UnityEngine;
-
-namespace ET.Client
-{
-    [ComponentOf(typeof(UIComponent))]
-    public class TestFormComponent : FairyUIFormComponent,
-        IAwake, IUGFUIFormOnOpen, IUGFUIFormOnClose
-    {
-        // 只放状态字段。
-        public int ClickCount;
-    }
-}
-```
-
-### 2. HotfixView System
-
-```csharp
-namespace ET.Client
-{
-    [EntitySystemOf(typeof(TestFormComponent))]
-    public static partial class TestFormComponentSystem
-    {
-        [UGFUIFormSystem]
-        private static void UGFUIFormOnOpen(this TestFormComponent self)
-        {
-        }
-
-        [UGFUIFormSystem]
-        private static void UGFUIFormOnClose(this TestFormComponent self, bool isShutdown)
-        {
-        }
-    }
-}
-```
-
-生命周期接口与旧 UGFUIForm 同构（OnOpen/OnClose/OnPause/OnResume/OnCover/OnReveal/OnRefocus/OnUpdate/OnRecycle），`FairyUIFormLifecycleSystems.cs` 提供 System 基类。
-
-### 3. 登记工厂
-
-在 `FairyGUIBootstrap.InitializeAsync()` 中登记 UI ID → Component 工厂：
+1. 在 `Design/FairyGUI/GDK_FGUI/assets/Package1/` 修改或新增组件 XML，通过 `Tools/FairyGUI/Publish-GDKDemo.ps1`（或项目配置的发布脚本）静默发布，获得强类型视图类。
+2. 在 `Design/FairyGUI/ui_config.json` 增加/调整界面条目，运行 `pwsh -NoProfile -File Tools/FairyGUI/Generate-FairyUIFormConfig.ps1` 生成运行时注册表与 `UGFUIFormId` 常量，再运行现有 descriptor/发布流水线；不手改生成文件，也不使用 Excel/Luban UI 表。
+3. ModelView 新建 `XxxFormComponent : FairyUIFormComponent`，放视图引用、事件委托、`EntityRef` 与打开数据；打开数据按需标 `[EnableClass]`。
+4. HotfixView 新建 `XxxFormComponentSystem`（静态类，禁止实例/静态字段与属性，状态一律放 Component）。在 `OnViewReady` / `OnOpen` 通过 `self.Listen(view.X.onClick, self.Callback)` 绑定事件，由 Component 在 `OnClose` 与 `Dispose` 时自动解绑；HotfixView 直接调用 `EventListener.Add/Remove` 会被 `ET0800` 拦截。异步逻辑捕获 `EntityRef`。
+5. 在 `FairyGUIBootstrap.InitializeAsync()` 注册工厂：
 
 ```csharp
 FairyUIFormComponentRegistry.Register(
-    UGFUIFormId.TestForm,
-    static owner => owner.AddChild<TestFormComponent>());
+    UGFUIFormId.XxxForm,
+    static owner => owner.AddChild<XxxFormComponent>());
 ```
 
-### 4. 打开与关闭
+6. 需要置顶/单实例语义时，写 `XxxFlow` 静态类（参考 `FairySettingsFlow`、`FairyHudFlow`），内部通过 `FairyFormFlow.OpenSingleInstanceAsync` / `Close` 或 `FairyInventoryFlow`；不要直接操作 `FairyUIManager`。
+
+## 打开与关闭
 
 ```csharp
 UIComponent owner = root.GetComponent<UIComponent>();
-FairyUIForm form = await owner.OpenFairyUIFormAsync(UGFUIFormId.TestForm, openData);
-owner.CloseFairyUIForm(form.SerialId);   // 按 serial 幂等
+FairyUIForm form = await owner.OpenFairyUIFormAsync(UGFUIFormId.XxxForm, openData);
+owner.CloseFairyUIForm(form.SerialId);
 ```
 
-不要绕过所有者直接调 `FairyUIManager`；`Destroy` 时未完成的 pending open 会被取消。
+- `UIComponent` 是 UI 所有权边界：每次打开带 owner cancellation，`Destroy` 时先取消 pending、再关闭 owned、最后释放 CTS。
+- `FairyUIManager` 只接受 per-open Component 工厂；未注册的 UI ID 直接报错，没有回退 Presenter。
+- 内置 9 个界面：Demo、Inventory、ItemDetail、InventoryOverlay、RuntimeInspector、Dialog、Settings、Achievement、Hud。
 
-## 生命周期对应关系
+## 生命周期
 
-| GF 回调 | 触发时机 | 常见用途 |
-| --- | --- | --- |
-| `OnInit` | 首次创建（GF 侧） | 经 context 回填元数据 |
-| `OnOpen` | 每次打开 | 绑定事件、读取参数、刷新数据 |
-| `OnUpdate` | 界面更新 | 少量持续刷新逻辑 |
-| `OnPause` / `OnResume` | 被覆盖 / 恢复 | 暂停输入或动画 |
-| `OnCover` / `OnReveal` | 遮挡状态变化 | 可见性相关处理 |
-| `OnRefocus` | 多实例重新聚焦 | 更新焦点状态 |
-| `OnClose` | 关闭 | 解订阅、停止任务 |
-| `OnRecycle` | GF 实例回收 | 清理视图缓存 |
+`IFairyUIFormOnViewReady` → `OnOpen` → `OnUpdate` / `OnPause` / `OnResume` / `OnCover` / `OnReveal` / `OnRefocus` → `OnClose`。`OnClose` 时自动解绑通过 `Listen(...)` 注册的事件，随后 Component 被回收，`Destroy` 负责兜底关闭。
 
-Widget/Event/Resource 容器挂在 `FairyUIFormContext` 上，随窗体自动级联与清理，Presenter 不需要手工管理。
+## 硬性护栏
 
-## UIWidget
+| 规则 | 内容 |
+| --- | --- |
+| `ET0700` | ET 代码禁止引用 UGUI（`UnityEngine.UI` / `UnityEngine.EventSystems`）与 `TMPro` |
+| `ET0701` | 禁止业务代码直接调用 `UIPackage` 的 `AddPackage` / `RemovePackage` / `CreateObject*` / `GetItemAsset*`，统一经 `FairyUIManager` |
+| `ET0702` | 禁止 `GameObject.Find*`、`Resources.Load*` |
+| `ET0800` | Hotfix / HotfixView 禁止直接调用 `FairyGUI.EventListener.Add/Remove`，统一使用 `FairyUIFormComponent.Listen(...)` |
+| `ET0801` | Hotfix / HotfixView 禁止直接访问 `Game.GameEntry` / `UnityGameFramework.Runtime.GameEntry`，框架服务通过 ModelView Component 方法访问 |
+| `ET0703` | 守卫：禁止用 `[SuppressMessage]` 压制 `ET0700–ET0702`、`ET0800–ET0801` |
+| ET0004 | Hotfix 静态 System 不得声明可变静态字段/属性或实例字段 |
 
-可复用的小型组件在 FairyGUI 中直接使用组件嵌套（`GComponent` + 内部逻辑），或使用 `FairyUIWidget` 抽象（挂载到宿主 context 的 Widget 容器，父级销毁时随宿主统一回收）。ET 侧 Widget 随父 UI Entity 的 `OnClose` 级联清理。
+规则实现位于 `Share/Analyzer/Custom/Analyzer/CustomUiBoundaryAnalyzer.cs`。修改后重建 `Share.Analyzer` 并同步 `Unity/Assets/Plugins/Share.Analyzer.dll`，再让 Unity 刷新编译。另需遵守 Unity Agent Bridge 的只读资产/CLI 约束，不手改 `.prefab`、场景或 `.meta`。
+
+## 配置来源
+
+- UI 安全区、分组映射等策略：`Design/Excel/ET` 对应数据表 + `settings/GDK.json`（详见 [FairyGUI 接入](FairyGUI接入.md)）。
+- 纯文本业务表（示例：`Achievement.xlsx` → `DTAchievement` / `DRAchievement`）：修改 Excel 后运行 Luban，不手改 `Generate/Client/Luban/*`。
 
 ## 常见问题
 
-### 打开后提示 UIGroup 不存在
-
-检查 `UIGroupName` 是否已在启动入口注册：GameHot 在 `HotEntry.InitializeFairyGUI()`，ET 在 `FairyGUIBootstrap.InitializeAsync()`。两者都注册 Default/Pop/Message/Guide/RuntimeInspector 五组。
-
-### 修改 Excel 或 XML 后 descriptor 校验失败
-
-descriptor 由 Luban UI 行 + GDK.json 映射生成，任何一侧漂移都会在打开时被 `ValidateDescriptor` 拒绝。重跑 `Generate-FairyUIFormDescriptors.ps1` 并检查 `-Check`。
-
-### Presenter 收不到回调
-
-确认 Presenter 标记了 `[FairyUIPresenter(UIFormId.X)]`（GameHot）或 Component 已登记到 `FairyUIFormComponentRegistry`（ET），且官方绑定类型与 descriptor `bindingType` 一致。
-
-### 允许多实例但第二次打开失败
-
-同时检查表中的 `AllowMultiInstance` 与所有权。GF 必须允许多实例；ET 侧同一 owner 的多个实例按 serial ID 独立管理。
-
-## 关键代码
-
-| 作用 | 文件 |
-| --- | --- |
-| FairyGUI 原生窗口管理 | `Game/UI/FairyGUI/FairyUIManager.cs` |
-| GF 窗体宿主 | `Game/UI/FairyGUI/FairyUIForm.cs` |
-| Presenter 接口与上下文 | `Game/UI/FairyGUI/IFairyUIPresenter.cs`、`FairyUIFormContext.cs` |
-| 包租约管理 | `Game/UI/FairyGUI/FairyPackageManager.cs` |
-| 服务桥 | `FairyLocalization.cs`、`FairySound.cs`、`FairyUIGroupHelper.cs`、`FairyInputService.cs`、`FairyColorBlindness.cs` |
-| GameHot Presenter 示例 | `Game/Hot/Code/UI/FairyDemoForm.cs`、`FairyDialogForm.cs` |
-| GameHot 打开服务 | `Game/Hot/Code/UI/FairyUIFormService.cs` |
-| ET 生命周期骨架 | `Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/FairyUIFormLifecycleSystems.cs` |
-| ET 工厂登记表 | `Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/FairyUIFormComponentRegistry.cs` |
-| ET bootstrap | `Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/FairyGUIBootstrap.cs` |
-| UI 常量生成器 | `Share/Tool/ExcelExporter/Generate/GenerateUGFUIFormId.cs` |
+- **UIGroup 不存在**：启动入口 `FairyGUIBootstrap.InitializeAsync()` 统一注册 Default / Pop / Message / Guide / RuntimeInspector，不要在业务里重复添加。
+- **descriptor 校验失败**：检查 UI 表行、descriptor 与强类型绑定的 `bindingType` 是否一致，重跑发布/Luban 流水线。
+- **回调收不到**：确认 UI ID 已在 `FairyGUIBootstrap` 注册工厂，并检查是否在 `OnViewReady` / `OnOpen` 中用 `self.Listen(...)` 绑定；不要再手工 `Add/Remove` EventListener。

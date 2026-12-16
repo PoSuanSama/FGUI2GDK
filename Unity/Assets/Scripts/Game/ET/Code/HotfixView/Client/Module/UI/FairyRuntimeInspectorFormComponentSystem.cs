@@ -38,7 +38,7 @@ namespace ET.Client
 
             EntityRef<FairyRuntimeInspectorFormComponent> selfRef = self;
             self.CloseClick = context => CloseInspector(selfRef);
-            view.CloseButton.onClick.Add(self.CloseClick);
+            self.Listen(view.CloseButton.onClick, self.CloseClick);
             RefreshRuntimeInfo(self);
         }
 
@@ -59,12 +59,6 @@ namespace ET.Client
         [EntitySystem]
         private static void FairyUIFormOnClose(this FairyRuntimeInspectorFormComponent self)
         {
-            UIRuntimeInspectorView view = self.View as UIRuntimeInspectorView;
-            if (view != null)
-            {
-                view.CloseButton.onClick.Remove(self.CloseClick);
-            }
-
             self.CloseClick = null;
             self.InfoText = null;
             self.Owner = default;

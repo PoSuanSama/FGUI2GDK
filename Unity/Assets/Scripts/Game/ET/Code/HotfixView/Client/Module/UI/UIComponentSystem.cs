@@ -24,41 +24,24 @@ namespace ET.Client
         [EntitySystem]
         private static void Destroy(this UIComponent self)
         {
-            Exception firstException = null;
-            List<CancellationTokenSource> pendingOpens = self.PendingFairyUIOpens == null
-                ? new List<CancellationTokenSource>()
-                : new List<CancellationTokenSource>(self.PendingFairyUIOpens.Values);
-            foreach (CancellationTokenSource cancellation in pendingOpens)
+            foreach (CancellationTokenSource cancellation in self.PendingFairyUIOpens.Values)
             {
-                TryCleanup(() => Cancel(cancellation), ref firstException);
+                Cancel(cancellation);
+                cancellation.Dispose();
             }
 
-            self.PendingFairyUIOpens?.Clear();
-            foreach (CancellationTokenSource cancellation in pendingOpens)
+            self.PendingFairyUIOpens.Clear();
+            foreach (KeyValuePair<int, CancellationTokenSource> ownedForm in self.OwnedFairyUIForms)
             {
-                TryCleanup(cancellation.Dispose, ref firstException);
+                Cancel(ownedForm.Value);
+                CloseBySerialId(ownedForm.Key);
+                ownedForm.Value.Dispose();
             }
 
-            List<KeyValuePair<int, CancellationTokenSource>> ownedForms =
-                self.OwnedFairyUIForms == null
-                    ? new List<KeyValuePair<int, CancellationTokenSource>>()
-                    : new List<KeyValuePair<int, CancellationTokenSource>>(self.OwnedFairyUIForms);
-            foreach (KeyValuePair<int, CancellationTokenSource> ownedForm in ownedForms)
-            {
-                TryCleanup(() => Cancel(ownedForm.Value), ref firstException);
-                TryCleanup(() => CloseBySerialId(ownedForm.Key), ref firstException);
-                TryCleanup(ownedForm.Value.Dispose, ref firstException);
-            }
-
-            self.OwnedFairyUIForms?.Clear();
+            self.OwnedFairyUIForms.Clear();
             self.PendingFairyUIOpens = null;
             self.OwnedFairyUIForms = null;
             self.NextFairyUIOpenOperationId = 0;
-
-            if (firstException != null)
-            {
-                Log.Error(firstException);
-            }
         }
 
         public static UniTask<FairyUIForm> OpenFairyUIFormAsync(
@@ -108,18 +91,17 @@ namespace ET.Client
             EntityRef<UIComponent> ownerRef = self;
             FairyUIForm openedForm = null;
             bool ownershipTransferred = false;
-            FairyUIFormService.PresenterFactory presenterFactory =
-                new FairyUIFormService.PresenterFactory(
-                    () => CreateComponentPresenter(self, ownerRef, uiId, afterViewReadyForTesting),
-                    presenter => (presenter as FairyUIFormComponent)?.Dispose());
             try
             {
                 openedForm = await FairyUIFormService.OpenFairyUIFormAsync(
-                    uiId, userData, presenterFactory.Create, ownerToken);
-                presenterFactory.Consume();
+                    uiId,
+                    userData,
+                    _ => CreateComponentPresenter(self, ownerRef, uiId, afterViewReadyForTesting),
+                    ownerToken);
 
                 UIComponent currentOwner = ownerRef;
                 if (currentOwner == null ||
+                    currentOwner.IsDisposed ||
                     currentOwner.PendingFairyUIOpens == null ||
                     !currentOwner.PendingFairyUIOpens.Remove(operationId))
                 {
@@ -155,7 +137,6 @@ namespace ET.Client
                     UIComponent currentOwner = ownerRef;
                     currentOwner?.PendingFairyUIOpens?.Remove(operationId);
                     ownerCancellation.Dispose();
-                    presenterFactory.Dispose();
                 }
             }
         }
@@ -168,14 +149,9 @@ namespace ET.Client
                 return false;
             }
 
-            Exception firstException = null;
-            TryCleanup(() => Cancel(ownerCancellation), ref firstException);
-            TryCleanup(() => CloseBySerialId(serialId), ref firstException);
-            TryCleanup(ownerCancellation.Dispose, ref firstException);
-            if (firstException != null)
-            {
-                throw firstException;
-            }
+            Cancel(ownerCancellation);
+            CloseBySerialId(serialId);
+            ownerCancellation.Dispose();
 
             return true;
         }
@@ -225,13 +201,12 @@ namespace ET.Client
             FairyUIFormContext context = component.Context;
             bool viewReady = context != null;
             FairyUIForm form = component.FairyForm ?? context?.Form;
-            Exception firstException = null;
             // ET 已先把 child 标记为 disposed，通用 dispatcher 会跳过；这里直接回滚
             // OnViewReady 已建立的订阅，即使 GF 尚未分配 form serial。
-            TryCleanup(() => context?.CancelLifetime(), ref firstException);
+            context?.CancelLifetime();
             if (viewReady)
             {
-                TryCleanup(() => closeComponent(component), ref firstException);
+                closeComponent(component);
             }
 
             component.FairyForm = null;
@@ -242,12 +217,7 @@ namespace ET.Client
 
             if (form != null)
             {
-                TryCleanup(() => CloseBySerialId(form.SerialId), ref firstException);
-            }
-
-            if (firstException != null)
-            {
-                throw firstException;
+                CloseBySerialId(form.SerialId);
             }
         }
 
@@ -257,7 +227,6 @@ namespace ET.Client
             int uiId,
             Action<FairyUIFormComponent> afterViewReadyForTesting)
         {
-            // 未命中 Component/System 注册表时回退到类 Presenter 注册表(返回 null)。
             if (!FairyUIFormComponentRegistry.TryGet(uiId, out Func<UIComponent, FairyUIFormComponent> factory))
             {
                 return null;
@@ -300,18 +269,6 @@ namespace ET.Client
             if (uiManager.Manager.HasUIForm(serialId) || uiManager.Manager.IsLoadingUIForm(serialId))
             {
                 uiManager.Manager.CloseUIForm(serialId);
-            }
-        }
-
-        private static void TryCleanup(Action cleanup, ref Exception firstException)
-        {
-            try
-            {
-                cleanup();
-            }
-            catch (Exception exception)
-            {
-                firstException ??= exception;
             }
         }
     }

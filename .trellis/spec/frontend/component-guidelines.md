@@ -1,27 +1,57 @@
-# Unity Components, UI, And Entities
+# Components, UI, And Entities
 
-## GameHot
+## Current Shape
 
-GameHot UI logic is a `IFairyUIPresenter` implementation marked with `[FairyUIPresenter(UIFormId.X)]`. Unity Editor generates and validates the static Presenter factory table from compiled attributes; `HotEntry.InitializeFairyGUI()` consumes that table. The public `FairyUIPresenterRegistryBuilder.Build(Assembly)` remains a compatibility and validation path. This table covers Presenter factories only; Package Binder dispatch generation and ET IL2CPP Player proof remain deferred. Views are official FairyGUI bindings (`Game.FairyGUI.Package1`), obtained in `OnViewReady` from the context; GF lifecycle methods (`OnOpen`/`OnClose`/`OnPause`/`OnResume`/`OnCover`/`OnReveal`/`OnRefocus`) come from the unified GF host.
+- FairyGUI is the only player UI backend. UI business runs on ET: ModelView owns state and contracts, HotfixView holds static `[EntitySystem]` implementations. There is no GameHot presenter, no per-form MonoBehaviour, and no UGUI host object.
+- `FairyUIManager` still drives the host framework's `IUIManager` for UI IDs, groups, serials, pooling, and lifecycle. It loads only view-independent descriptors and creates the per-open Component presenter through `FairyUIFormComponentRegistry`; there is no class-presenter fallback.
+- UI registration is text-first: [ui_config.json](../../../Design/FairyGUI/ui_config.json) generates [FairyUIFormConfig.Generated.cs](../../../Unity/Assets/Scripts/Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs) and [UGFUIFormId.cs](../../../Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/UGFUIFormId.cs). Never edit either generated file or any file under `/Generate/`.
+- The full contract, validation commands, and guard list are in [FairyGUI接入.md](../../../Book/FairyGUI接入.md). This page only records the placement rules.
 
-Entity logic and data remain separate under `Entity/EntityLogic/` and `Entity/EntityData/`. Open/show forms and entities through `FairyUIFormService`/`GameEntry` using generated IDs, never hard-coded asset paths or numeric IDs.
+## FairyGUI Forms
 
-## ET Client/View
+1. Put form state in a ModelView component under `Game/ET/Code/ModelView/Client/Module/UI/FairyGUI/`:
 
-State components live in ModelView and declare ownership/lifecycles, for example:
+   ```csharp
+   [ChildOf(typeof(UIComponent))]
+   public class FairyTestFormComponent : FairyUIFormComponent, IAwake, IFairyUIFormOnViewReady, IFairyUIFormOnOpen, IFairyUIFormOnClose
+   {
+       public UITestView View;
+       public EventCallback1 ConfirmClick;
+       public EntityRef<FairyTestFormComponent> SelfRef;
+   }
+   ```
 
-```csharp
-[ComponentOf(typeof(UIComponent))]
-public class FairyDemoFormComponent : FairyUIFormComponent,
-    IAwake, IUGFUIFormOnOpen, IUGFUIFormOnClose { }
-```
+   Fields allowed here: cached generated view, opening data, counters, and event delegates. Do not add MonoBehaviours or serialized Inspector fields.
 
-Behavior lives in a matching HotfixView `static partial` system with `[EntitySystemOf]`, dispatched through `EntitySystemSingleton.TypeSystems` with `[UGFUIFormSystem]` methods (see `FairyDemoFormComponentSystem.cs`). UI ID → Component factories are registered in `FairyUIFormComponentRegistry` via `FairyGUIBootstrap.InitializeAsync()`. `UIComponent` owns all FairyGUI forms (per-open CTS, owned serial/CTS); Destroy cancels pending opens and closes owned serials.
+2. Put behavior in a static `[EntitySystemOf]` + `[FriendOf]` System under `Game/ET/Code/HotfixView/Client/Module/UI/`. Do not declare instance or static fields/properties there (`ET0004`); use `const` or move state to the ModelView component.
+
+3. Bind events in `OnViewReady` with `self.Listen(view.Button.onClick, callback)`. `FairyUIFormComponent` unsubscribes automatically in `OnClose` and `Dispose`. Do not add direct `EventListener.Add/Remove` in HotfixView/Hotfix (`ET0800`). Asynchronous callbacks capture `EntityRef<T>` and exit when the component is gone.
+
+4. Open forms through [UIComponentSystem](../../../Unity/Assets/Scripts/Game/ET/Code/HotfixView/Client/Module/UI/UIComponentSystem.cs): `owner.OpenFairyUIFormAsync(uiId, userData)` or the ModelView flows (`FairyFormFlow`, `FairyInventoryFlow`, `FairyDialogFlow`, ...). Opening data types belong in ModelView (`[EnableClass]` when they carry ET data). Register every new form factory in `FairyGUIBootstrap`; `FairyUIManager` rejects an unregistered ID.
+
+5. Keep GameHot out of the UI path. `Game/Hot/Code/UI` is not a home for new UI code, `HotEntry` does not initialize FairyGUI, and `[FairyUIPresenter]` / `FairyPresenterBase` / `FairyUIPresenterRegistry` no longer exist.
+
+6. Package loading belongs to `FairyPackageManager` / `FairyUIManager`. Business code must not call `UIPackage.AddPackage/RemovePackage/CreateObject` (`ET0701`). Never touch the host's private root, group objects, or pooled form instances directly; use the ET/ModelView flow APIs.
+
+7. HotfixView must not call `UnityGameFramework.Runtime.GameEntry`. A callback that needs host services (for example pause/resume) calls a ModelView component method such as `FairyDialogFormComponent.PauseGameIfRequested()`.
+
+## Entities (GameHot And ET)
+
+- GameHot entities live in `Game/Hot/Code/Entity`: `EntityLogic` for behavior, `EntityData` for opening payloads. Follow the GameHot lifecycle (`OnInit/OnShow/OnUpdate/OnHide/OnRecycle`) and open them through `GameEntry.Entity` with generated `EntityId` constants.
+- ET entities live under `Game/ET/Code/{Model,ModelView,Hotfix,HotfixView}`. Model/ModelView declares data and contracts; Hotfix/HotfixView holds static Systems. Use generated IDs instead of raw numbers and never hand-edit their sources.
+- The ET GF entity bridge under `Game/ET/Loader/UGF/Entity` exists for world entities; it is not a pattern to copy for UI. UI does not create Mono GameObjects.
 
 ## Avoid
 
-- Putting mutable behavior into ET component data classes.
-- Referencing `UnityEditor` from runtime assemblies.
-- Bypassing official FairyGUI bindings with fragile hierarchy searches.
-- Editing generated `*Id.cs`, `*.json` descriptors, or `<auto-generated>` files directly.
-- Creating a second page stack beside GF `IUIManager`; everything goes through `FairyUIManager`.
+- A second UI stack, presenter registry, page router, or component container that only forwards to another one.
+- Putting mutable lifecycle state in a HotfixView System or suppressing a guard instead of moving the state.
+- Calling `GameEntry` from HotfixView/Hotfix (`ET0801`) or `Resources.Load*`/`GameObject.Find*` from business code (`ET0702`).
+- Adding UGUI/TMPro namespaces or code back into UI/business assemblies (`ET0700`).
+- Manual `UIPackage` lifetime calls or retaining raw `FairyUIForm` / `GObject` references across frames instead of ET-owned state.
+- Hand-editing generated views, IDs, descriptors, registry files, or Unity assets and their `.meta` separately. Change the XML/config/generator and regenerate.
+
+## Verification
+
+- Run `pwsh -NoProfile -File Tools/Shell/Verify-GDKGuards.ps1` after touching code, config, or analyzers.
+- Compile through Unity Agent Bridge and confirm zero errors; a `.NET` build or analyzer test does not prove Unity compiles.
+- For UI changes, run the PlayMode checks listed in [FairyGUI接入.md](../../../Book/FairyGUI接入.md) (forms smoke, input, layout audit) and report any skipped check honestly.

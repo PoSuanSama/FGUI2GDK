@@ -27,6 +27,12 @@ namespace Game
         /// </summary>
         private Rect m_AppliedSafeArea = new Rect(float.NaN, float.NaN, float.NaN, float.NaN);
 
+        /// <summary>
+        /// 可选的安全区覆盖(屏幕像素)。为 null 时使用 Screen.safeArea;
+        /// 自动化测试用它模拟刘海安全区,每帧同步不会把它冲掉。
+        /// </summary>
+        public Rect? SafeAreaOverride { get; set; }
+
         public FairyUIGroupHelper(string name)
         {
             Name = name;
@@ -91,9 +97,7 @@ namespace Game
             {
                 // GComponent.AddChild(GObject) 内部挂 displayObject。
                 host.AddChild(form);
-                form.SetSize(host.width, host.height);
-                // 页面经关系适配安全区:容器尺寸变化时窗体跟随。
-                form.AddRelation(host, RelationType.Size);
+                ApplySafeAreaFormLayout(form);
             }
             else
             {
@@ -234,7 +238,7 @@ namespace Game
         /// </summary>
         private void ApplyScreenSafeArea()
         {
-            ApplySafeAreaRect(Screen.safeArea);
+            ApplySafeAreaRect(SafeAreaOverride ?? Screen.safeArea);
         }
 
         /// <summary>
@@ -248,76 +252,34 @@ namespace Game
                 return;
             }
 
-            if (!IsFinite(pixelSafeArea.x) ||
-                !IsFinite(pixelSafeArea.y) ||
-                !IsFinite(pixelSafeArea.width) ||
-                !IsFinite(pixelSafeArea.height))
-            {
-                return;
-            }
-
             float scaleFactor = GRoot.contentScaleFactor;
-            if (!IsFinite(scaleFactor) || scaleFactor <= 0f)
-            {
-                return;
-            }
-
             float screenWidth = Screen.width;
             float screenHeight = Screen.height;
             float containerWidth = m_Container.width;
             float containerHeight = m_Container.height;
-            if (screenWidth <= 0f || screenHeight <= 0f ||
-                !IsFinite(containerWidth) || !IsFinite(containerHeight) ||
-                containerWidth <= 0f || containerHeight <= 0f)
+            bool invalidSafeArea =
+                !IsFinite(pixelSafeArea.xMin) || !IsFinite(pixelSafeArea.yMin) ||
+                !IsFinite(pixelSafeArea.xMax) || !IsFinite(pixelSafeArea.yMax);
+            if (invalidSafeArea || !IsFinite(scaleFactor) || scaleFactor <= 0f ||
+                screenWidth <= 0f || screenHeight <= 0f ||
+                !IsFinite(containerWidth) || containerWidth <= 0f ||
+                !IsFinite(containerHeight) || containerHeight <= 0f)
             {
                 return;
             }
 
-            float rawPixelXMin = pixelSafeArea.xMin;
-            float rawPixelYMin = pixelSafeArea.yMin;
-            float rawPixelXMax = pixelSafeArea.xMax;
-            float rawPixelYMax = pixelSafeArea.yMax;
-            if (!IsFinite(rawPixelXMin) || !IsFinite(rawPixelYMin) ||
-                !IsFinite(rawPixelXMax) || !IsFinite(rawPixelYMax))
-            {
-                return;
-            }
-
-            float pixelXMin = Mathf.Clamp(rawPixelXMin, 0f, screenWidth);
-            float pixelYMin = Mathf.Clamp(rawPixelYMin, 0f, screenHeight);
-            float pixelXMax = Mathf.Clamp(rawPixelXMax, 0f, screenWidth);
-            float pixelYMax = Mathf.Clamp(rawPixelYMax, 0f, screenHeight);
-            if (pixelXMax < pixelXMin)
-            {
-                pixelXMax = pixelXMin;
-            }
-
-            if (pixelYMax < pixelYMin)
-            {
-                pixelYMax = pixelYMin;
-            }
-
+            float pixelXMin = Mathf.Clamp(pixelSafeArea.xMin, 0f, screenWidth);
+            float pixelYMin = Mathf.Clamp(pixelSafeArea.yMin, 0f, screenHeight);
+            float pixelXMax = Mathf.Clamp(pixelSafeArea.xMax, pixelXMin, screenWidth);
+            float pixelYMax = Mathf.Clamp(pixelSafeArea.yMax, pixelYMin, screenHeight);
             float logicalX = pixelXMin / scaleFactor;
             float logicalY = (screenHeight - pixelYMax) / scaleFactor;
             float logicalWidth = (pixelXMax - pixelXMin) / scaleFactor;
             float logicalHeight = (pixelYMax - pixelYMin) / scaleFactor;
-            if (!IsFinite(logicalX) || !IsFinite(logicalY) ||
-                !IsFinite(logicalWidth) || !IsFinite(logicalHeight))
-            {
-                return;
-            }
-
-            // 钳制到全屏容器范围内,防止编辑器/模拟器异常数据。
             logicalX = Mathf.Clamp(logicalX, 0f, containerWidth);
             logicalY = Mathf.Clamp(logicalY, 0f, containerHeight);
-            logicalWidth = Mathf.Clamp(
-                logicalWidth,
-                0f,
-                Mathf.Max(0f, containerWidth - logicalX));
-            logicalHeight = Mathf.Clamp(
-                logicalHeight,
-                0f,
-                Mathf.Max(0f, containerHeight - logicalY));
+            logicalWidth = Mathf.Min(logicalWidth, containerWidth - logicalX);
+            logicalHeight = Mathf.Min(logicalHeight, containerHeight - logicalY);
 
             Rect logical = new Rect(logicalX, logicalY, logicalWidth, logicalHeight);
             if (logical == m_AppliedSafeArea)
@@ -328,6 +290,47 @@ namespace Game
             m_SafeAreaContainer.SetXY(logical.x, logical.y);
             m_SafeAreaContainer.SetSize(logical.width, logical.height);
             m_AppliedSafeArea = logical;
+            ApplySafeAreaFormsLayout();
+        }
+
+        private void ApplySafeAreaFormsLayout()
+        {
+            for (int i = 0; i < m_SafeAreaForms.Count; i++)
+            {
+                ApplySafeAreaFormLayout(m_SafeAreaForms[i]);
+            }
+        }
+
+        /// <summary>
+        /// 安全区不小于 1280x720 设计基准时，窗体铺满安全区并由页面关系适配；
+        /// 小于设计基准时（例如 16:9 屏幕叠加刘海 inset），固定为 1280x720 基准布局后等比缩小并居中，
+        /// 避免固定像素布局在安全区宽度不足时被裁切。
+        /// </summary>
+        private void ApplySafeAreaFormLayout(GComponent form)
+        {
+            if (form == null || form.isDisposed || m_SafeAreaContainer == null || m_SafeAreaContainer.isDisposed)
+            {
+                return;
+            }
+
+            float hostWidth = m_SafeAreaContainer.width;
+            float hostHeight = m_SafeAreaContainer.height;
+            float designWidth = FairyUIManager.DesignResolutionX;
+            float designHeight = FairyUIManager.DesignResolutionY;
+            float fitScale = Mathf.Min(1f, hostWidth / designWidth, hostHeight / designHeight);
+            if (fitScale >= 1f)
+            {
+                form.SetScale(1f, 1f);
+                form.SetXY(0f, 0f);
+                form.SetSize(hostWidth, hostHeight);
+                return;
+            }
+
+            form.SetSize(designWidth, designHeight);
+            form.SetScale(fitScale, fitScale);
+            form.SetXY(
+                (hostWidth - designWidth * fitScale) * 0.5f,
+                (hostHeight - designHeight * fitScale) * 0.5f);
         }
 
         private void ReorderHostContainers()

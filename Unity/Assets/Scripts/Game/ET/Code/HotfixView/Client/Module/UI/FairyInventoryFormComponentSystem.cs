@@ -40,13 +40,13 @@ namespace ET.Client
             self.OpenOverlayClick = context => OpenOverlayAsync(selfRef).Forget();
             self.CloseClick = context => CloseInventory(selfRef);
 
-            view.AllButton.onClick.Add(self.AllClick);
-            view.EquipmentButton.onClick.Add(self.EquipmentClick);
-            view.ConsumableButton.onClick.Add(self.ConsumableClick);
-            view.QuestButton.onClick.Add(self.QuestClick);
-            view.ItemList.onClickItem.Add(self.ItemClick);
-            view.OpenOverlayButton.onClick.Add(self.OpenOverlayClick);
-            view.CloseButton.onClick.Add(self.CloseClick);
+            self.Listen(view.AllButton.onClick, self.AllClick);
+            self.Listen(view.EquipmentButton.onClick, self.EquipmentClick);
+            self.Listen(view.ConsumableButton.onClick, self.ConsumableClick);
+            self.Listen(view.QuestButton.onClick, self.QuestClick);
+            self.Listen(view.ItemList.onClickItem, self.ItemClick);
+            self.Listen(view.OpenOverlayButton.onClick, self.OpenOverlayClick);
+            self.Listen(view.CloseButton.onClick, self.CloseClick);
 
             self.DetailCountChangedHandler = count => OnDetailCountChanged(selfRef, count);
             FairyInventoryFlow.DetailCountChanged += self.DetailCountChangedHandler;
@@ -76,13 +76,6 @@ namespace ET.Client
             UIInventoryView view = self.View as UIInventoryView;
             if (view != null)
             {
-                view.AllButton.onClick.Remove(self.AllClick);
-                view.EquipmentButton.onClick.Remove(self.EquipmentClick);
-                view.ConsumableButton.onClick.Remove(self.ConsumableClick);
-                view.QuestButton.onClick.Remove(self.QuestClick);
-                view.ItemList.onClickItem.Remove(self.ItemClick);
-                view.OpenOverlayButton.onClick.Remove(self.OpenOverlayClick);
-                view.CloseButton.onClick.Remove(self.CloseClick);
                 view.ItemList.RemoveChildrenToPool();
             }
 

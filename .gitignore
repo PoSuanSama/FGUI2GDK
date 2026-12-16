@@ -49,6 +49,11 @@ Server/.DS_Store
 /Unity/.gradle
 /*.user
 /.git*
+# CI workflows are tracked source, not local git state.
+!/.github/
+!/.github/workflows/
+# Local verification screenshots, reports and scratch artifacts.
+/outputs/
 /ToolsApp/
 /Unity/Unity.Editor.csproj
 /Unity/Assembly-CSharp.csproj

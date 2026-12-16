@@ -45,16 +45,10 @@ namespace ET.Client
             EntityRef<FairyDemoFormComponent> selfRef = self;
             UIComponent owner = self.GetParent<UIComponent>();
             EntityRef<UIComponent> ownerRef = owner;
-            self.OpenInventoryClick = context =>
-            {
-                FairyDemoFormComponent component = selfRef;
-                if (component == null)
-                {
-                    return;
-                }
-
-                OpenInventoryAsync(component, ownerRef).Forget();
-            };
+            self.OpenInventoryClick = context => OpenAsync(ownerRef, FairyInventoryFlow.OpenInventoryAsync).Forget();
+            self.OpenSettingsClick = context => OpenAsync(ownerRef, FairySettingsFlow.OpenAsync).Forget();
+            self.OpenAchievementClick = context => OpenAsync(ownerRef, FairyAchievementFlow.OpenAsync).Forget();
+            self.OpenHudClick = context => OpenAsync(ownerRef, FairyHudFlow.OpenAsync).Forget();
             self.RefreshClick = context =>
             {
                 FairyDemoFormComponent component = selfRef;
@@ -68,8 +62,11 @@ namespace ET.Client
                 Log.Info($"ET FairyGUI refresh interaction handled. Count: {component.CheckCount}.");
             };
 
-            view.OpenInventoryButton.onClick.Add(self.OpenInventoryClick);
-            view.RefreshButton.onClick.Add(self.RefreshClick);
+            self.Listen(view.OpenInventoryButton.onClick, self.OpenInventoryClick);
+            self.Listen(view.OpenSettingsButton.onClick, self.OpenSettingsClick);
+            self.Listen(view.OpenAchievementButton.onClick, self.OpenAchievementClick);
+            self.Listen(view.OpenHudButton.onClick, self.OpenHudClick);
+            self.Listen(view.RefreshButton.onClick, self.RefreshClick);
             UpdateStatus(self, "FairyGUI 资源包已就绪");
         }
 
@@ -87,19 +84,20 @@ namespace ET.Client
             UIMainView view = self.View as UIMainView;
             if (view != null)
             {
-                view.OpenInventoryButton.onClick.Remove(self.OpenInventoryClick);
-                view.RefreshButton.onClick.Remove(self.RefreshClick);
                 UpdateStatus(self, string.Empty);
             }
 
             self.OpenInventoryClick = null;
+            self.OpenSettingsClick = null;
+            self.OpenAchievementClick = null;
+            self.OpenHudClick = null;
             self.RefreshClick = null;
             self.ItemWidget = null;
         }
 
-        private static async UniTaskVoid OpenInventoryAsync(
-            FairyDemoFormComponent self,
-            EntityRef<UIComponent> ownerRef)
+        private static async UniTaskVoid OpenAsync(
+            EntityRef<UIComponent> ownerRef,
+            Func<UIComponent, UniTask> open)
         {
             try
             {
@@ -109,7 +107,7 @@ namespace ET.Client
                     return;
                 }
 
-                await FairyInventoryFlow.OpenInventoryAsync(owner);
+                await open(owner);
             }
             catch (OperationCanceledException)
             {
