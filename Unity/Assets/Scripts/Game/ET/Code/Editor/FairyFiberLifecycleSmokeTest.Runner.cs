@@ -10,7 +10,7 @@ using FairyGUI;
 using Game;
 using Game.FairyGUI.Package1;
 using GameFramework;
-using GameFramework.UI;
+
 using UnityEditor;
 using UnityEngine;
 
@@ -28,11 +28,7 @@ namespace ET
             }
 
             FairyUIManager uiManager = FairyUIManager.Instance;
-            IUIManager frameworkUIManager = GameFrameworkEntry.GetModule<IUIManager>();
-            if (frameworkUIManager == null)
-            {
-                throw new InvalidOperationException("GameFramework IUIManager is unavailable.");
-            }
+            FairyUIManager frameworkUIManager = FairyUIManager.Instance;
 
             FairyUIForm originalDemo = await WaitForProductionMainDemoAsync(
                 frameworkUIManager);

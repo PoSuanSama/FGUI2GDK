@@ -1,15 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FairyGUI;
 using GameFramework;
-using GameFramework.ObjectPool;
-using GameFramework.Resource;
-using GameFramework.UI;
 using UnityEngine;
 using UnityGameFramework.Extension;
 using UnityGameFramework.Runtime;
@@ -17,7 +13,8 @@ using UnityGameFramework.Runtime;
 namespace Game
 {
     /// <summary>
-    /// FairyGUI 原生窗口管理入口：驱动 GameFramework.UI 语义层，封装资源加载、包租约与界面组。
+    /// FairyGUI 原生窗口管理器：直接管理 GRoot 下的界面组、窗体栈、serial 与每帧更新。
+    /// 资源加载借用 GameEntry.Resource，窗口生命周期不依赖 GameFramework.UI。
     /// </summary>
     public sealed partial class FairyUIManager
     {
@@ -32,7 +29,7 @@ namespace Game
 #if UNITY_EDITOR
         /// <summary>
         /// Editor 回归测试专用的单次打开钩子：在业务 OnViewReady 之后、
-        /// 向 GF 请求 serial 之前触发一次，触发后自动清除。
+        /// 分配 serial 之前触发一次，触发后自动清除。
         /// 只影响下一次打开；Player 构建不编译。
         /// </summary>
         public static Action<IFairyUIPresenter> AfterViewReadyForTesting;
@@ -41,15 +38,18 @@ namespace Game
         public const int DesignResolutionX = 1280;
         public const int DesignResolutionY = 720;
 
-        private IUIManager m_UIManager;
-        private FairyUIFormHelper m_UIFormHelper;
-        private readonly Dictionary<string, FairyUIGroupHelper> m_Groups =
-            new Dictionary<string, FairyUIGroupHelper>(StringComparer.Ordinal);
-        private bool m_EventsAttached;
+        private readonly Dictionary<string, FairyUIGroup> m_Groups =
+            new Dictionary<string, FairyUIGroup>(StringComparer.Ordinal);
+        private readonly Dictionary<int, FairyUIForm> m_LoadedForms =
+            new Dictionary<int, FairyUIForm>();
+        private readonly Dictionary<long, string> m_PendingOpenAssets =
+            new Dictionary<long, string>();
         private bool m_Initialized;
+        private int m_NextSerialId;
         private long m_NextOperationId;
         private long m_LifecycleGeneration;
         private CancellationTokenSource m_LifecycleCancellation;
+        private UpdateLoopItem m_UpdateLoopItem;
 
         public void Initialize()
         {
@@ -57,46 +57,6 @@ namespace Game
             if (m_Initialized)
             {
                 return;
-            }
-
-            IUIManager uiManager = GameFrameworkEntry.GetModule<IUIManager>();
-            if (uiManager == null)
-            {
-                throw new FairyUIException(FairyUIError.ManagerNotInitialized, "UI manager is invalid.");
-            }
-
-            if (m_UIManager != null && !ReferenceEquals(m_UIManager, uiManager))
-            {
-                DetachUIManagerEvents(m_UIManager);
-                DisposeGroupHelpers();
-            }
-
-            m_UIManager = uiManager;
-
-            IResourceManager resourceManager = GameEntry.Base != null && GameEntry.Base.EditorResourceMode
-                ? GameEntry.Base.EditorResourceHelper
-                : GameFrameworkEntry.GetModule<IResourceManager>();
-            if (resourceManager != null)
-            {
-                m_UIManager.SetResourceManager(resourceManager);
-            }
-
-            IObjectPoolManager objectPoolManager = GameFrameworkEntry.GetModule<IObjectPoolManager>();
-            if (objectPoolManager != null && !objectPoolManager.HasObjectPool(IsUIInstancePool))
-            {
-                m_UIManager.SetObjectPoolManager(objectPoolManager);
-            }
-
-            ResourceComponent resourceComponent = GameEntry.Resource;
-            m_UIFormHelper = new FairyUIFormHelper(asset => FairyUIFormAssets.ReleaseAsset(resourceComponent, asset));
-            m_UIManager.SetUIFormHelper(m_UIFormHelper);
-
-            if (!m_EventsAttached)
-            {
-                m_UIManager.OpenUIFormSuccess += OnOpenUIFormSuccess;
-                m_UIManager.OpenUIFormFailure += OnOpenUIFormFailure;
-                m_UIManager.OpenUIFormUpdate += OnOpenUIFormUpdate;
-                m_EventsAttached = true;
             }
 
             GRoot root = GRoot.inst;
@@ -107,17 +67,18 @@ namespace Game
 
             AttachStageToBuiltinUI();
 
-            foreach (FairyUIGroupHelper group in m_Groups.Values)
+            foreach (FairyUIGroup group in m_Groups.Values)
             {
-                group.AttachToRoot(GRoot.inst);
+                group.Helper.AttachToRoot(root);
             }
 
             ReorderGroups();
             m_LifecycleCancellation?.Dispose();
             m_LifecycleCancellation = new CancellationTokenSource();
-            Interlocked.Increment(ref m_LifecycleGeneration);
+            long generation = Interlocked.Increment(ref m_LifecycleGeneration);
+            m_UpdateLoopItem = new UpdateLoopItem(this, generation);
+            PlayerLoopHelper.AddAction(PlayerLoopTiming.Update, m_UpdateLoopItem);
             m_Initialized = true;
-
         }
 
         /// <summary>
@@ -161,75 +122,126 @@ namespace Game
 
         public bool AddUIGroup(string name, int depth)
         {
-            IUIManager uiManager = GetRequiredUIManager();
+            EnsureInitialized();
             if (m_Groups.ContainsKey(name))
             {
                 return false;
             }
 
-            FairyUIGroupHelper helper = new FairyUIGroupHelper(name);
-            if (!uiManager.AddUIGroup(name, depth, helper))
-            {
-                helper.Dispose();
-                return false;
-            }
-
-            m_Groups.Add(name, helper);
-            helper.AttachToRoot(GRoot.inst);
+            FairyUIGroup group = new FairyUIGroup(name, depth);
+            m_Groups.Add(name, group);
+            group.Helper.AttachToRoot(GRoot.inst);
             ReorderGroups();
             return true;
         }
 
-        /// <summary>
-        /// GF 的 UI 管理器。查询、关闭、层级操作直接走这里，不再逐方法转发。
-        /// 访问会校验初始化状态与主线程。
-        /// </summary>
-        public IUIManager Manager => GetRequiredUIManager();
+        public bool HasUIGroup(string name) => name != null && m_Groups.ContainsKey(name);
 
-        public bool HasUIGroup(string name) => Manager.HasUIGroup(name);
+        public bool HasUIForm(int serialId) => m_LoadedForms.ContainsKey(serialId);
 
-        public bool HasUIForm(int serialId) => Manager.HasUIForm(serialId);
+        public bool HasUIForm(string assetName)
+        {
+            foreach (FairyUIForm form in m_LoadedForms.Values)
+            {
+                if (string.Equals(form.UIFormAssetName, assetName, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
 
-        public bool HasUIForm(string assetName) => Manager.HasUIForm(assetName);
+            return false;
+        }
 
-        public bool IsLoadingUIForm(int serialId) => Manager.IsLoadingUIForm(serialId);
+        public bool IsLoadingUIForm(int serialId) => false;
 
-        public bool IsLoadingUIForm(string assetName) => Manager.IsLoadingUIForm(assetName);
+        public bool IsLoadingUIForm(string assetName)
+        {
+            foreach (string pendingAssetName in m_PendingOpenAssets.Values)
+            {
+                if (string.Equals(pendingAssetName, assetName, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
 
-        public FairyUIForm GetUIForm(int serialId) => Manager.GetUIForm(serialId) as FairyUIForm;
+            return false;
+        }
 
-        public FairyUIForm GetUIForm(string assetName) => Manager.GetUIForm(assetName) as FairyUIForm;
+        public FairyUIForm GetUIForm(int serialId)
+        {
+            m_LoadedForms.TryGetValue(serialId, out FairyUIForm form);
+            return form;
+        }
+
+        public FairyUIForm GetUIForm(string assetName)
+        {
+            foreach (FairyUIForm form in m_LoadedForms.Values)
+            {
+                if (string.Equals(form.UIFormAssetName, assetName, StringComparison.Ordinal))
+                {
+                    return form;
+                }
+            }
+
+            return null;
+        }
 
         public FairyUIForm[] GetAllLoadedUIForms()
         {
-            IUIForm[] loaded = Manager.GetAllLoadedUIForms();
-            FairyUIForm[] result = new FairyUIForm[loaded.Length];
-            for (int i = 0; i < loaded.Length; i++)
-            {
-                result[i] = loaded[i] as FairyUIForm;
-            }
-
-            return result;
+            return new List<FairyUIForm>(m_LoadedForms.Values).ToArray();
         }
 
-        public int[] GetAllLoadingUIFormSerialIds() => Manager.GetAllLoadingUIFormSerialIds();
+        public int[] GetAllLoadingUIFormSerialIds() => Array.Empty<int>();
 
-        public void CloseUIForm(int serialId) => Manager.CloseUIForm(serialId);
+        public void CloseUIForm(int serialId)
+        {
+            EnsureInitialized();
+            if (!m_LoadedForms.TryGetValue(serialId, out FairyUIForm form))
+            {
+                throw new GameFrameworkException($"Can not find UI form '{serialId}'.");
+            }
 
-        public void CloseUIForm(FairyUIForm form) => Manager.CloseUIForm(form);
+            CloseFormCore(form, isShutdown: false, userData: null);
+        }
 
-        public void RefocusUIForm(FairyUIForm form) => Manager.RefocusUIForm(form);
+        public void CloseUIForm(FairyUIForm form)
+        {
+            if (form == null)
+            {
+                throw new GameFrameworkException("UI form is invalid.");
+            }
 
-        public void RefocusUIForm(FairyUIForm form, object userData) =>
-            Manager.RefocusUIForm(form, userData);
+            CloseUIForm(form.SerialId);
+        }
 
-        public int UIGroupCount => Manager.UIGroupCount;
+        public void RefocusUIForm(FairyUIForm form) => RefocusUIForm(form, null);
+
+        public void RefocusUIForm(FairyUIForm form, object userData)
+        {
+            EnsureInitialized();
+            if (form == null)
+            {
+                throw new GameFrameworkException("UI form is invalid.");
+            }
+
+            FairyUIGroup group = form.UIGroup;
+            if (group == null || !group.Refocus(form))
+            {
+                throw new GameFrameworkException($"Can not find UI form '{form.SerialId}'.");
+            }
+
+            group.Refresh();
+            form.OnRefocus(userData);
+        }
+
+        public int UIGroupCount => m_Groups.Count;
 
         public void Shutdown()
         {
             AssertMainThread(nameof(Shutdown));
             m_Initialized = false;
             Interlocked.Increment(ref m_LifecycleGeneration);
+            m_UpdateLoopItem = null;
 
             CancellationTokenSource lifecycleCancellation = m_LifecycleCancellation;
             m_LifecycleCancellation = null;
@@ -245,42 +257,31 @@ namespace Game
                 }
             }
 
+            m_PendingOpenAssets.Clear();
             try
             {
-                IUIManager uiManager = m_UIManager;
-                if (uiManager != null)
+                if (m_LoadedForms.Count > 0)
                 {
-                    IUIForm[] forms = uiManager.GetAllLoadedUIForms();
-                    foreach (IUIForm form in forms)
+                    List<FairyUIForm> forms = new List<FairyUIForm>(m_LoadedForms.Values);
+                    foreach (FairyUIForm form in forms)
                     {
-                        if (form != null && uiManager.HasUIForm(form.SerialId))
+                        try
                         {
-                            try
-                            {
-                                uiManager.CloseUIForm(form.SerialId);
-                            }
-                            catch (Exception exception)
-                            {
-                                Log.Error("Failed to close FairyGUI form '{0}' during shutdown: {1}", form.SerialId, exception);
-                            }
+                            CloseFormCore(form, isShutdown: true, userData: null);
+                        }
+                        catch (Exception exception)
+                        {
+                            Log.Error(
+                                "Failed to close FairyGUI form '{0}' during shutdown: {1}",
+                                form.SerialId,
+                                exception);
                         }
                     }
 
-                    try
-                    {
-                        uiManager.CloseAllLoadingUIForms();
-                    }
-                    catch (Exception exception)
-                    {
-                        Log.Error("Failed to close loading FairyGUI forms during shutdown: {0}", exception);
-                    }
-
-                    DetachUIManagerEvents(uiManager);
+                    m_LoadedForms.Clear();
                 }
 
-                // 未完成的打开操作由 lifecycle token 取消,其 finally 负责回滚,
-                // 不需要额外的全局 pending 表做同步清理。
-
+                // 界面组及其 GRoot 容器跨 Initialize/Shutdown 存活，重新初始化时直接复用。
                 FairyInputService.Instance.Shutdown();
                 FairySound.Shutdown();
                 FairyLocalization.Reset();
@@ -323,8 +324,7 @@ namespace Game
             string packageName,
             CancellationToken cancellationToken = default)
         {
-            AssertMainThread(nameof(WarmPackageAsync));
-            GetRequiredUIManager();
+            EnsureInitialized();
             await FairyPackageManager.WarmPackageAsync(packageName, cancellationToken);
         }
 
@@ -342,6 +342,34 @@ namespace Game
             return FairyPackageManager.IsPackageWarm(packageName);
         }
 
+        private void CloseFormCore(FairyUIForm form, bool isShutdown, object userData)
+        {
+            m_LoadedForms.Remove(form.SerialId);
+            FairyUIGroup group = form.UIGroup;
+            try
+            {
+                group?.Remove(form);
+            }
+            finally
+            {
+                try
+                {
+                    form.OnClose(isShutdown, userData);
+                }
+                finally
+                {
+                    group?.Refresh();
+                }
+            }
+        }
+
+        private void UpdateForms(float elapseSeconds, float realElapseSeconds)
+        {
+            foreach (FairyUIGroup group in m_Groups.Values)
+            {
+                group.Update(elapseSeconds, realElapseSeconds);
+            }
+        }
 
         private void ReorderGroups()
         {
@@ -357,7 +385,7 @@ namespace Game
             }
 
             Container rootContainer = root.container;
-            List<FairyUIGroupHelper> groups = new List<FairyUIGroupHelper>(m_Groups.Values);
+            List<FairyUIGroup> groups = new List<FairyUIGroup>(m_Groups.Values);
             groups.Sort((left, right) =>
             {
                 int depthComparison = left.Depth.CompareTo(right.Depth);
@@ -367,9 +395,9 @@ namespace Game
             });
 
             int firstIndex = rootContainer.numChildren;
-            foreach (FairyUIGroupHelper group in groups)
+            foreach (FairyUIGroup group in groups)
             {
-                int currentIndex = rootContainer.GetChildIndex(group.Container);
+                int currentIndex = rootContainer.GetChildIndex(group.Helper.Container);
                 if (currentIndex >= 0 && currentIndex < firstIndex)
                 {
                     firstIndex = currentIndex;
@@ -378,23 +406,23 @@ namespace Game
 
             for (int i = 0; i < groups.Count; i++)
             {
-                rootContainer.SetChildIndex(groups[i].Container, firstIndex + i);
+                rootContainer.SetChildIndex(groups[i].Helper.Container, firstIndex + i);
             }
         }
 
-        private IUIManager GetRequiredUIManager([CallerMemberName] string member = null)
+        private void EnsureInitialized([CallerMemberName] string member = null)
         {
             AssertMainThread(member);
-            return m_Initialized && m_UIManager != null
-                ? m_UIManager
-                : throw new FairyUIException(
-                FairyUIError.ManagerNotInitialized,
-                "FairyUIManager is not initialized. Call Initialize before using it.");
+            if (!m_Initialized)
+            {
+                throw new FairyUIException(
+                    FairyUIError.ManagerNotInitialized,
+                    "FairyUIManager is not initialized. Call Initialize before using it.");
+            }
         }
 
         /// <summary>
-        /// 编辑器下校验调用线程。所有公开入口都经 <see cref="GetRequiredUIManager"/>，
-        /// 因此这里一次断言即可覆盖全部转发方法；非编辑器构建被编译器移除，零开销。
+        /// 编辑器下校验调用线程；非编辑器构建被编译器移除，零开销。
         /// </summary>
         [Conditional("UNITY_EDITOR")]
         private static void AssertMainThread(string member)
@@ -407,36 +435,28 @@ namespace Game
             }
         }
 
-
-        private void DetachUIManagerEvents(IUIManager uiManager)
+        private sealed class UpdateLoopItem : IPlayerLoopItem
         {
-            if (!m_EventsAttached || uiManager == null)
+            private readonly FairyUIManager m_Owner;
+            private readonly long m_Generation;
+
+            internal UpdateLoopItem(FairyUIManager owner, long generation)
             {
-                return;
+                m_Owner = owner;
+                m_Generation = generation;
             }
 
-            uiManager.OpenUIFormSuccess -= OnOpenUIFormSuccess;
-            uiManager.OpenUIFormFailure -= OnOpenUIFormFailure;
-            uiManager.OpenUIFormUpdate -= OnOpenUIFormUpdate;
-            m_EventsAttached = false;
-        }
-
-        private void DisposeGroupHelpers()
-        {
-            foreach (FairyUIGroupHelper helper in m_Groups.Values)
+            public bool MoveNext()
             {
-                helper.Dispose();
+                if (!m_Owner.m_Initialized ||
+                    m_Generation != Interlocked.Read(ref m_Owner.m_LifecycleGeneration))
+                {
+                    return false;
+                }
+
+                m_Owner.UpdateForms(Time.deltaTime, Time.unscaledDeltaTime);
+                return true;
             }
-
-            m_Groups.Clear();
         }
-
-
-        private static bool IsUIInstancePool(ObjectPoolBase pool)
-        {
-            return pool != null && string.Equals(pool.Name, "UI Instance Pool", StringComparison.Ordinal);
-        }
-
-
     }
 }

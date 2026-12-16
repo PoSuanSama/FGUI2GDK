@@ -1,6 +1,6 @@
 # FairyGUI 接入
 
-FairyGUI 是 GDK Player UI 的唯一视图后端。GF `IUIManager` 继续拥有 UI ID、UIGroup、serial、多实例、深度、对象池与完整生命周期；UI 业务统一走 ET Component/System 工作流，GameHot 侧不再初始化 FairyGUI，也不存在 Presenter 注册表或旧流程兼容层。GDK 自有代码、asmdef、资源、配置和工具不再直接使用 UGUI（零 UGUI 静态门禁为 0）。
+FairyGUI 是 GDK Player UI 的唯一视图后端。GDK 运行时底座 `FairyUIManager` 是纯 C# 窗口栈，自有 `FairyUIForm` / `FairyUIGroup` 拥有 UI ID、分组、serial、多实例、深度、置顶、暂停/覆盖与每帧更新，不依赖 `GameFramework.UI`、`IUIManager`、`IUIForm`、`IUIGroup` 或 GF 对象池；仅继续借用 GF 的 `ResourceComponent` 加载资源。UI 业务统一走 ET Component/System 工作流，GameHot 侧不再初始化 FairyGUI，也不存在 Presenter 注册表或旧流程兼容层。GDK 自有代码、asmdef、资源、配置和工具不再直接使用 UGUI（零 UGUI 静态门禁为 0）。
 
 FairyGUI XML 工程是 AI UI 流程的唯一版本化事实来源。`D:\Unity\Project\GDK_FGUI` 只是本机 FairyGUI Editor 工作副本，不能作为构建输入或长期保留未导入改动。
 
@@ -41,22 +41,22 @@ SDK 固定为 FairyGUI Unity SDK `5.2.0`，上游提交为 `7f8555dd163bd17315f7
 ```text
 ET Flow / HotfixView System
   -> UIComponentSystem.OpenFairyUIFormAsync(owner: UIComponent, uiId, userData)
-  -> FairyUIFormService.OpenFairyUIFormAsync(uiId, userData, presenterFactory, ownerToken)
-  -> FairyUIManager.OpenFairyUIFormAsync(...)  // 仅接受 per-open Component Presenter 工厂
+  -> FairyUIManager.OpenFairyUIFormAsync(uiId, userData, ownerToken, presenterFactory, progress)  // public；仅接受 per-open Component Presenter 工厂
   -> FairyUIFormConfigRegistry(ui_config.json 生成) + FairyUIFormDescriptor 双重校验
   -> FairyPackageManager.AcquireAsync(包租约)
   -> FairyLocalization.ApplyAsync(SetStringsSource)
   -> UIPackage.CreateObject(强类型 GComponent + BindingType 校验)
   -> FairyUIFormComponentRegistry 创建 Component Presenter(owner.AddChild<T>)
   -> UIComponent owner 绑定 CTS / owned serial
-  -> GF IUIManager.OpenUIForm(descriptor assetName 作为窗体资产 token)
-  -> FairyUIForm / FairyUIFormHelper / FairyUIGroupHelper
-  -> GF UIGroup、serial、深度、对象池和生命周期
+  -> FairyUIManager 纯 C# 窗口栈：分配 serial、挂入 FairyUIGroup、覆盖/暂停/置顶 Refresh、OnOpen
+  -> FairyUIForm / FairyUIGroup / FairyUIGroupHelper（安全区与窗体层级）
+  -> PlayerLoopTiming.Update 每帧驱动当前可见窗体 OnUpdate
 ```
 
 要点：
 
-- 没有绕过 GF 维护第二套页面栈；一切走 `GameFramework.UI` 语义层。GameHot 不再初始化 FairyGUI，`HotEntry` 不承担 UI 启动职责。
+- `FairyUIManager` 是唯一页面栈，语义对齐原 GF UIManager（serial、AddFirst 顶层、Refocus、PauseCoveredUIForm 与逐帧 `OnPause/OnResume/OnCover/OnReveal/OnDepthChanged/OnUpdate`），但全部是自有纯 C# 实现；`FairyUIForm` 不继承 GF `IUIForm`，不存在 `FairyUIFormHelper` / `FairyOpenRequest` / `FairyUIFormPendingState`。GameHot 不再初始化 FairyGUI，`HotEntry` 不承担 UI 启动职责。
+- `FairyUIManager` 在 `Initialize()` 注册 `PlayerLoopHelper.AddAction(PlayerLoopTiming.Update, ...)`，每帧驱动已加载窗体更新并在 `Shutdown()` 注销；`OpenFairyUIFormAsync` 直接完成或回滚，不再通过 GF 事件/请求对象桥接。打开失败路径继续按 Context → Presenter.OnClose → View.Dispose → PackageLease 逆序释放。
 - FairyGUI 视图由单一 GRoot 承载，每个 UIGroup 映射为 GRoot 下的组容器（含安全区子容器）。
 - `FairyUIManager` 把 Stage 挂到 GameEntry 下 Builtin(GameFramework 实例根)的静态 `UI` 节点下；节点静态存在于 `GameFramework.prefab`，运行时不动态创建。
 - UI 注册元数据来自纯文本 `Design/FairyGUI/ui_config.json`；`Generate-FairyUIFormConfig.ps1` 生成共享层 `FairyUIFormConfigRegistry`、ET 层 `UGFUIFormId` 与 `FairyUIFormComponentRegistryGenerated.RegisterAll()`，运行时不依赖 Luban / TablesComponent。新增界面只需在 JSON 中填写 `ComponentType`，生成代码以强类型 `owner.AddChild<T>()` 注册并在编译期校验类型是否存在。
@@ -326,9 +326,9 @@ D:\Unity\Project\GDK_FGUI\GDK_FGUI.fairy
 
 ## 运行演示
 
-在 Unity 中以 `UNITY_ET` 模式打开 `Assets/FairyGUIDemo.unity` 并进入 PlayMode。`EntryEvent3_InitClient` 装配 `UIComponent` 后调用 `await FairyGUIBootstrap.InitializeAsync()`，再经 `await uiComponent.OpenFairyUIFormAsync(UGFUIFormId.FairyDemoForm, uiComponent)` 打开 Demo。场景与启动链均为 ET，不再需要 GameHot 初始化或双符号模式。
+在 Unity 中以 `UNITY_ET` 模式打开 `Assets/FairyGUIDemoET.unity` 并进入 PlayMode。`EntryEvent3_InitClient` 装配 `UIComponent` 后调用 `await FairyGUIBootstrap.InitializeAsync()`，再经 `await uiComponent.OpenFairyUIFormAsync(UGFUIFormId.FairyDemoForm, uiComponent)` 打开 Demo。场景与启动链均为 ET，不再需要 GameHot 初始化或双符号模式。
 
-界面出现后点击“刷新状态”可验证 FairyGUI 输入事件和 GF 窗体生命周期。Console 会输出 `ET FairyGUI demo form opened through the Component/System chain.`，界面计数同步递增。该启动链下可继续打开背包、详情浮窗、Dialog、Settings、Achievement、Hud 等 ET 界面。
+界面出现后点击“刷新状态”可验证 FairyGUI 输入事件和 FairyGUI 窗体生命周期。Console 会输出 `ET FairyGUI demo form opened through the Component/System chain.`，界面计数同步递增。该启动链下可继续打开背包、详情浮窗、Dialog、Settings、Achievement、Hud 等 ET 界面。
 
 ## 验证
 

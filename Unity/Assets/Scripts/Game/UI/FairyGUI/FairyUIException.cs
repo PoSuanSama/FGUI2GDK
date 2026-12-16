@@ -20,13 +20,13 @@ namespace Game
         /// <summary>单实例界面已加载或正在加载。</summary>
         FormAlreadyOpen,
 
-        /// <summary>GF 打开流程失败（OnInit/OnOpen/资产加载）。</summary>
+        /// <summary>FairyGUI 打开流程失败（组件创建、OnViewReady 或 OnOpen）。</summary>
         FormOpenFailed,
 
         /// <summary>descriptor 资源加载失败。</summary>
         DescriptorLoadFailed,
 
-        /// <summary>descriptor 内容非法或与 Luban 配置漂移。</summary>
+        /// <summary>descriptor 内容非法或与 ui_config 不一致。</summary>
         DescriptorInvalid,
 
         /// <summary>生成的视图类型与 descriptor 声明不一致。</summary>
@@ -35,7 +35,7 @@ namespace Game
         /// <summary>找不到该界面的 Presenter。</summary>
         PresenterMissing,
 
-        /// <summary>目标 UI 组未注册或未使用 FairyUIGroupHelper。</summary>
+        /// <summary>目标 UI 组未注册。</summary>
         UIGroupMissing,
 
         /// <summary>包清单缺失或格式错误。</summary>

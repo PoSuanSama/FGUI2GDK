@@ -1,66 +1,78 @@
 using System;
 using System.Threading;
-using Cysharp.Threading.Tasks;
 using FairyGUI;
-using GameFramework;
-using GameFramework.UI;
 
 namespace Game
 {
-
     /// <summary>
-    /// FairyGUI 原生 IUIForm 实现：窗口实例直接持有 GComponent 视图、Presenter 与包租约，
-    /// 不再经过 UGUI 的 MonoBehaviour + Canvas 宿主。
+    /// FairyGUI 窗口实例：直接持有 GComponent 视图、Presenter、上下文与包租约。
+    /// 生命周期由 FairyUIManager 的窗口栈驱动，不依赖 MonoBehaviour 或 GameFramework.UI。
     /// </summary>
-    public sealed class FairyUIForm : IUIForm
+    public sealed class FairyUIForm
     {
-        private FairyUIFormPendingState m_PendingState;
-        private FairyUIGroupHelper m_GroupHelper;
         private GComponent m_View;
         private IFairyUIPresenter m_Presenter;
         private FairyUIFormContext m_Context;
         private FairyPackageLease m_PackageLease;
-        private FairyUIFormDescriptor m_Descriptor;
-        private object m_UserData;
+        private readonly FairyUIFormDescriptor m_Descriptor;
         private CancellationTokenRegistration m_OwnerCancellationRegistration;
         private bool m_HasOwnerCancellationRegistration;
         private bool m_Opened;
         private bool m_Disposed;
 
-        public int SerialId { get; private set; }
-        public string UIFormAssetName { get; private set; }
-        public object Handle => this;
-        public IUIGroup UIGroup { get; private set; }
+        internal FairyUIForm(
+            int serialId,
+            string uiFormAssetName,
+            FairyUIGroup uiGroup,
+            FairyUIFormDescriptor descriptor,
+            GComponent view,
+            IFairyUIPresenter presenter,
+            FairyUIFormContext context,
+            FairyPackageLease packageLease,
+            bool pauseCoveredUIForm)
+        {
+            SerialId = serialId;
+            UIFormAssetName = uiFormAssetName;
+            UIGroup = uiGroup;
+            PauseCoveredUIForm = pauseCoveredUIForm;
+            m_Descriptor = descriptor;
+            m_View = view;
+            m_Presenter = presenter;
+            m_Context = context;
+            m_PackageLease = packageLease;
+
+            context.Form = this;
+            context.SerialId = serialId;
+            context.UIGroupName = uiGroup.Name;
+            context.PauseCoveredUIForm = pauseCoveredUIForm;
+        }
+
+        public int SerialId { get; }
+        public string UIFormAssetName { get; }
+        public FairyUIGroup UIGroup { get; }
         public int DepthInUIGroup { get; private set; }
-        public bool PauseCoveredUIForm { get; private set; }
+        public bool PauseCoveredUIForm { get; }
+        public bool IsDisposed => m_Disposed;
 
         public GComponent View => m_View;
         public IFairyUIPresenter Presenter => m_Presenter;
         public FairyUIFormContext Context => m_Context;
         public FairyUIFormDescriptor Descriptor => m_Descriptor;
 
-        internal void Adopt(FairyUIFormPendingState pendingState)
+        internal void AttachToGroup(object userData)
         {
-            if (pendingState == null)
+            try
             {
-                throw new ArgumentNullException(nameof(pendingState));
+                UIGroup.Helper.AddForm(m_View, 0, !(m_Descriptor?.FullScreen ?? false));
+                SetVisible(false);
+                UIGroup.Add(this);
             }
-
-            if (m_PendingState != null)
+            catch
             {
-                throw new FairyUIException(
-                    FairyUIError.FormOpenFailed,
-                    "FairyUI form already adopted a pending state.");
+                UIGroup.Remove(this);
+                Release(isShutdown: false, userData: userData);
+                throw;
             }
-
-            pendingState.MarkAdopted();
-            m_PendingState = pendingState;
-            m_Descriptor = pendingState.Descriptor;
-            m_View = pendingState.View;
-            m_Presenter = pendingState.Presenter;
-            m_Context = pendingState.Context;
-            m_PackageLease = pendingState.PackageLease;
-            m_UserData = pendingState.UserData;
         }
 
         internal void AttachOwnerCancellation(
@@ -93,7 +105,7 @@ namespace Game
                 static state => ((OwnerCancellationState)state).Close(),
                 cancellationState);
 
-            // 已取消的 token 会在注册期间同步回调，此时池化宿主可能已关闭并等待回收。
+            // 已取消的 token 会在注册期间同步回调，此时窗体可能已关闭。
             if (m_Disposed || !m_Opened || SerialId != serialId)
             {
                 registration.Dispose();
@@ -104,128 +116,63 @@ namespace Game
             m_HasOwnerCancellationRegistration = true;
         }
 
-        public void OnInit(int serialId, string uiFormAssetName, IUIGroup uiGroup, bool pauseCoveredUIForm, bool isNewInstance, object userData)
+        internal void OnOpen(object userData)
         {
-            SerialId = serialId;
-            UIFormAssetName = uiFormAssetName;
-            UIGroup = uiGroup;
-            PauseCoveredUIForm = pauseCoveredUIForm;
-            DepthInUIGroup = 0;
-            m_Opened = false;
-            m_Disposed = false;
-
-            if (userData is not FairyOpenRequest request)
-            {
-                throw new FairyUIException(
-                    FairyUIError.FormOpenFailed,
-                    $"FairyGUI form '{uiFormAssetName}' must be opened through FairyUIManager.OpenFairyUIFormAsync.");
-            }
-
-            Adopt(request.State);
-
-            try
-            {
-                m_GroupHelper = uiGroup.Helper as FairyUIGroupHelper;
-                if (m_GroupHelper == null)
-                {
-                    throw new FairyUIException(
-                        FairyUIError.UIGroupMissing,
-                        $"UI group '{uiGroup.Name}' must use '{typeof(FairyUIGroupHelper).FullName}'.");
-                }
-
-                if (m_Context != null)
-                {
-                    m_Context.Form = this;
-                    m_Context.SerialId = serialId;
-                    m_Context.OperationId = m_PendingState.OperationId;
-                    m_Context.UIGroupName = uiGroup.Name;
-                    m_Context.PauseCoveredUIForm = pauseCoveredUIForm;
-                }
-
-                // 安全区桥(design §10.3):默认挂安全区容器;descriptor fullScreen
-                // 的覆盖层/背景界面挂全屏容器。
-                bool attachToSafeArea = !(m_Descriptor?.FullScreen ?? false);
-                m_GroupHelper.AddForm(m_View, 0, attachToSafeArea);
-                SetVisible(false);
-            }
-            catch
-            {
-                // GF 在 OnInit 抛异常时只发失败事件、不回收实例,这里自行释放已采纳的资源。
-                Release(isShutdown: false, userData: m_UserData);
-                throw;
-            }
-        }
-
-        public void OnRecycle()
-        {
-            Release(isShutdown: false, userData: m_UserData);
-            SerialId = 0;
-            UIFormAssetName = null;
-            UIGroup = null;
-            DepthInUIGroup = 0;
-            PauseCoveredUIForm = true;
-            m_Descriptor = null;
-            m_UserData = null;
-        }
-
-        public void OnOpen(object userData)
-        {
-            // GF 传入的是打开请求载体，业务参数已在 OnInit 中解包。
             SetVisible(true);
             m_Opened = true;
-            m_Presenter.OnOpen(m_UserData);
+            m_Presenter.OnOpen(userData);
         }
 
-        public void OnClose(bool isShutdown, object userData)
+        internal void OnClose(bool isShutdown, object userData)
         {
             Release(isShutdown, userData);
         }
 
-        public void OnPause()
+        internal void OnPause()
         {
             SetVisible(false);
             m_Presenter.OnPause();
             CascadeWidgets(container => container.PauseAllWidgets());
         }
 
-        public void OnResume()
+        internal void OnResume()
         {
             SetVisible(true);
             m_Presenter.OnResume();
             CascadeWidgets(container => container.ResumeAllWidgets());
         }
 
-        public void OnCover()
+        internal void OnCover()
         {
             m_Presenter.OnCover();
             CascadeWidgets(container => container.CoverAllWidgets());
         }
 
-        public void OnReveal()
+        internal void OnReveal()
         {
             m_Presenter.OnReveal();
             CascadeWidgets(container => container.RevealAllWidgets());
         }
 
-        public void OnRefocus(object userData)
+        internal void OnRefocus(object userData)
         {
             m_Presenter.OnRefocus(userData);
             CascadeWidgets(container => container.RefocusAllWidgets(userData));
         }
 
-        public void OnUpdate(float elapseSeconds, float realElapseSeconds)
+        internal void OnUpdate(float elapseSeconds, float realElapseSeconds)
         {
             m_Presenter.OnUpdate(elapseSeconds, realElapseSeconds);
             CascadeWidgets(container => container.UpdateAllWidgets(elapseSeconds, realElapseSeconds));
         }
 
-        public void OnDepthChanged(int uiGroupDepth, int depthInUIGroup)
+        internal void OnDepthChanged(int uiGroupDepth, int depthInUIGroup)
         {
             DepthInUIGroup = depthInUIGroup;
-            m_GroupHelper?.SetDepth(uiGroupDepth);
-            if (m_GroupHelper != null && m_View != null)
+            UIGroup?.Helper.SetDepth(uiGroupDepth);
+            if (UIGroup != null && m_View != null)
             {
-                m_GroupHelper.SetFormDepth(m_View, depthInUIGroup);
+                UIGroup.Helper.SetFormDepth(m_View, depthInUIGroup);
             }
 
             CascadeWidgets(container => container.OnDepthChanged(uiGroupDepth, depthInUIGroup));
@@ -261,22 +208,10 @@ namespace Game
             }
 
             m_Disposed = true;
-            FairyUIFormPendingState pendingState = m_PendingState;
-            if (pendingState != null && !pendingState.TryBeginRelease())
-            {
-                m_PendingState = null;
-                m_GroupHelper = null;
-                m_View = null;
-                m_Presenter = null;
-                m_Context = null;
-                m_PackageLease = null;
-                m_Opened = false;
-                return;
-            }
-
             Exception firstException = null;
 
             FairyUIFormContext context = m_Context;
+            m_Context = null;
             TryCleanup(() => context?.CancelLifetime(), ref firstException);
 
             IFairyUIPresenter presenter = m_Presenter;
@@ -287,25 +222,25 @@ namespace Game
             }
 
             // Widget/事件/资源上下文在视图释放前清理:RecycleWidget 需要视图仍挂在父节点下。
-            m_Context = null;
             if (context != null)
             {
-                TryCleanup(() => context.Clear(), ref firstException);
+                TryCleanup(context.Clear, ref firstException);
             }
 
             GComponent view = m_View;
             m_View = null;
-            FairyUIGroupHelper groupHelper = m_GroupHelper;
-            m_GroupHelper = null;
             if (view != null)
             {
-                TryCleanup(() => groupHelper?.RemoveForm(view), ref firstException);
+                TryCleanup(() => UIGroup?.Helper.RemoveForm(view), ref firstException);
                 TryCleanup(view.Dispose, ref firstException);
             }
 
             FairyPackageLease packageLease = m_PackageLease;
             m_PackageLease = null;
-            TryCleanup(() => packageLease?.Dispose(), ref firstException);
+            if (packageLease != null)
+            {
+                TryCleanup(packageLease.Dispose, ref firstException);
+            }
 
             if (m_HasOwnerCancellationRegistration)
             {
@@ -315,9 +250,7 @@ namespace Game
                 TryCleanup(registration.Dispose, ref firstException);
             }
 
-            m_PendingState = null;
             m_Opened = false;
-
             if (firstException != null)
             {
                 throw firstException;

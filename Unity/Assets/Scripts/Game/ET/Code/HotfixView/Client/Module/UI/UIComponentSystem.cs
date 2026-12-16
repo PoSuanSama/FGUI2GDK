@@ -54,7 +54,7 @@ namespace ET.Client
 
 #if UNITY_EDITOR
         /// <summary>
-        /// Editor 生命周期回归专用入口。钩子在业务 OnViewReady 完成后、GF serial 分配前
+        /// Editor 生命周期回归专用入口。钩子在业务 OnViewReady 完成后、serial 分配前
         /// 同步执行,且仅绑定本次打开,用于稳定验证 owner 销毁竞态。
         /// </summary>
         public static UniTask<FairyUIForm> OpenFairyUIFormAfterViewReadyForTestingAsync(
@@ -93,11 +93,12 @@ namespace ET.Client
             bool ownershipTransferred = false;
             try
             {
-                openedForm = await FairyUIFormService.OpenFairyUIFormAsync(
+                openedForm = await FairyUIManager.Instance.OpenFairyUIFormAsync(
                     uiId,
                     userData,
+                    ownerToken,
                     _ => CreateComponentPresenter(self, ownerRef, uiId, afterViewReadyForTesting),
-                    ownerToken);
+                    progress: null);
 
                 UIComponent currentOwner = ownerRef;
                 if (currentOwner == null ||
@@ -169,7 +170,7 @@ namespace ET.Client
                 return false;
             }
 
-            FairyUIManager.Instance.Manager.RefocusUIForm(form, userData);
+            FairyUIManager.Instance.RefocusUIForm(form, userData);
             return true;
         }
 
@@ -202,7 +203,7 @@ namespace ET.Client
             bool viewReady = context != null;
             FairyUIForm form = component.FairyForm ?? context?.Form;
             // ET 已先把 child 标记为 disposed，通用 dispatcher 会跳过；这里直接回滚
-            // OnViewReady 已建立的订阅，即使 GF 尚未分配 form serial。
+            // OnViewReady 已建立的订阅，即使 manager 尚未分配 form serial。
             context?.CancelLifetime();
             if (viewReady)
             {
@@ -266,9 +267,9 @@ namespace ET.Client
         private static void CloseBySerialId(int serialId)
         {
             FairyUIManager uiManager = FairyUIManager.Instance;
-            if (uiManager.Manager.HasUIForm(serialId) || uiManager.Manager.IsLoadingUIForm(serialId))
+            if (uiManager.HasUIForm(serialId))
             {
-                uiManager.Manager.CloseUIForm(serialId);
+                uiManager.CloseUIForm(serialId);
             }
         }
     }

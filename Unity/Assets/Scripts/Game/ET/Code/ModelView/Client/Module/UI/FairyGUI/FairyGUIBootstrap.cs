@@ -65,7 +65,7 @@ namespace ET.Client
 
         private static void EnsureGroup(FairyUIManager uiManager, string name, int depth)
         {
-            if (uiManager.Manager.HasUIGroup(name))
+            if (uiManager.HasUIGroup(name))
             {
                 return;
             }

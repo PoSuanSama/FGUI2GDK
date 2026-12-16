@@ -10,7 +10,6 @@ using FairyGUI;
 using Game;
 using Game.FairyGUI.Package1;
 using GameFramework;
-using GameFramework.UI;
 using UnityEditor;
 using UnityEngine;
 

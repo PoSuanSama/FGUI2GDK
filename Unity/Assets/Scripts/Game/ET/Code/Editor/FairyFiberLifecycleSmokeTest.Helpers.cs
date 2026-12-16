@@ -10,7 +10,6 @@ using FairyGUI;
 using Game;
 using Game.FairyGUI.Package1;
 using GameFramework;
-using GameFramework.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -37,12 +36,12 @@ namespace ET
         }
 
         private static async UniTask<FairyUIForm> WaitForProductionMainDemoAsync(
-            IUIManager frameworkUIManager,
+            FairyUIManager frameworkUIManager,
             Init previousInit = null,
             FiberManager previousFiberManager = null)
         {
             // FairyUIManager 在 Shutdown 到新 Bootstrap.Initialize 之间会主动拒绝查询；
-            // GF IUIManager 跨 ET 代次存活，可安全轮询生产入口重新打开的窗体。
+            // FairyUIManager 的只读查询在 Shutdown 期间返回空，可安全轮询生产入口重新打开的窗体。
             for (int frame = 0; frame < 600; frame++)
             {
                 Init currentInit = Init.Instance;
@@ -92,7 +91,7 @@ namespace ET
         }
 
         private static void AssertProductionRunnerShutdownState(
-            IUIManager frameworkUIManager,
+            FairyUIManager frameworkUIManager,
             Init originalInit,
             Component originalRunner,
             GameObject originalRunnerGameObject,

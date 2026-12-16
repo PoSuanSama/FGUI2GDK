@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using FairyGUI;
-using GameFramework.UI;
 
 namespace Game
 {
@@ -13,9 +12,8 @@ namespace Game
     /// - EventContainer/ResourceContainer 在窗体关闭时统一退订/卸载,业务不需要手动对称清理;
     /// - Presenter 经 <see cref="IFairyUIPresenter.OnViewReady"/> 拿到本上下文,不再自行持有容器。
     ///
-    /// 生命周期:打开流程在 OnViewReady 前创建(serialId 尚未分配,为 0);
-    /// FairyUIForm.OnInit 采纳后回填 serialId/UIId/分组等元数据;
-    /// FairyUIForm.Release 调用 <see cref="Clear"/> 统一释放,窗体池化复用后由下一次 OnInit 重建。
+    /// 生命周期：打开流程在 OnViewReady 前创建（此时 serialId 尚未分配，为 0）；
+    /// 窗体加入窗口栈时回填 serialId 等元数据；FairyUIForm.Release 调用 <see cref="Clear"/> 统一释放。
     /// </summary>
     public sealed class FairyUIFormContext
     {
@@ -35,7 +33,7 @@ namespace Game
         public int UIId { get; internal set; }
 
         /// <summary>
-        /// 当前窗体的 GF serial ID;GF 打开完成前为 0。
+        /// 当前窗体的 manager serial ID；打开完成前为 0。
         /// </summary>
         public int SerialId { get; internal set; }
 

@@ -9,7 +9,6 @@ using FairyGUI;
 using GameFramework;
 using GameFramework.ObjectPool;
 using GameFramework.Resource;
-using GameFramework.UI;
 using UnityEngine;
 using UnityGameFramework.Extension;
 using UnityGameFramework.Runtime;

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FairyGUI;
-using GameFramework.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -297,14 +296,14 @@ namespace Game
                 return false;
             }
 
-            FairyUIManager.Instance.Manager.CloseUIForm(top.SerialId);
+            FairyUIManager.Instance.CloseUIForm(top.SerialId);
             return true;
         }
 
         /// <summary>
         /// 找当前视觉最上层的已加载窗体。
         /// 判定:UIGroup.Depth 降序 → 组内 DepthInUIGroup 降序 → serial 降序
-        /// (GF serial 单调递增,后打开的窗体 serial 更大)。跨组比较必须以组深度优先,
+        /// (serial 单调递增,后打开的窗体 serial 更大)。跨组比较必须以组深度优先,
         /// 否则 Default 组内高 DepthInUIGroup 的窗体会被误判覆盖 Pop 组。
         /// </summary>
         private static FairyUIForm FindTopForm()

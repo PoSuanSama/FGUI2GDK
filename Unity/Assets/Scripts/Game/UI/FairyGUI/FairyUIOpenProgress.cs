@@ -17,9 +17,6 @@ namespace Game
         /// <summary>创建视图并校验绑定类型。</summary>
         View,
 
-        /// <summary>GF 加载窗体资产与依赖资源。</summary>
-        Asset,
-
         /// <summary>打开完成。</summary>
         Completed,
     }

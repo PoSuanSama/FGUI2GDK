@@ -170,7 +170,7 @@ Unity/Assets/Scripts/
 
 **Module Switching**: The framework supports flexible switching between ET logic and GF logic, and between hot-reload and non-hot-reload modes. This affects link.xml optimization for build size.
 
-**FairyGUI UI**: FairyGUI is the sole view backend for GDK Player UI. GF `IUIManager` keeps UI ID/group/serial/pool/lifecycle; all UI business uses ET Component/System (`FairyUIFormComponent` + ModelView data + HotfixView static System). GameHot has no FairyGUI initialization or Presenter registry. See `Book/FairyGUI接入.md`.
+**FairyGUI UI**: FairyGUI is the sole view backend for GDK Player UI. GDK's pure C# `FairyUIManager` owns UI ID/group/serial/multi-instance/depth/focus/pause-cover/update lifecycle without `GameFramework.UI`; all UI business uses ET Component/System (`FairyUIFormComponent` + ModelView data + HotfixView static System). GameHot has no FairyGUI initialization or Presenter registry. See `Book/FairyGUI接入.md`.
 
 **FairyEntity**: FairyGUI-based Entity host for world-space/HUD (see `Game/UI/FairyGUI/FairyEntity.cs`).
 
@@ -226,11 +226,12 @@ public static partial class FairyTestFormComponentSystem
 }
 ```
 
-界面 Flow 放在同目录（如 `FairySettingsFlow.cs`），用 `FairyFormFlow.OpenSingleInstanceAsync` / `Close` 或 `FairyInventoryFlow` 管理打开与置顶；打开入口通过 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`。新增界面时在 `FairyGUIBootstrap` 注册 `UGFUIFormId.X -> owner.AddChild<XxxFormComponent>()`；`FairyUIManager` 仅接受 per-open Component Presenter 工厂，不存在类 Presenter 回退。
+界面 Flow 放在同目录（如 `FairySettingsFlow.cs`），用 `FairyFormFlow.OpenSingleInstanceAsync` / `Close` 或 `FairyInventoryFlow` 管理打开与置顶；打开入口通过 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`。新增界面时在 `Design/FairyGUI/ui_config.json` 配置，运行 `Generate-FairyUIFormConfig.ps1` 生成 `UGFUIFormId` 与组件工厂注册；`FairyUIManager` 仅接受 per-open Component Presenter 工厂，不存在类 Presenter 回退。
 
 ### UI 生命周期与护栏
 
 - 生命周期回调：`IFairyUIFormOnViewReady / OnOpen / OnClose / OnPause / OnResume / OnCover / OnReveal / OnRefocus / OnUpdate`，由 `FairyUIFormComponentSystem` 通过 ET `TypeSystems` 派发。
+- 运行时底座：`FairyUIManager` 持有自建纯 C# `FairyUIGroup` / `FairyUIForm` 窗口栈（serial、多实例、层级、置顶、暂停/覆盖、安全区分组），通过 `PlayerLoopTiming.Update` 驱动窗体 `OnUpdate`；不借用 GF `IUIManager` / `IUIForm` / `IUIGroup` 或对象池。
 - 事件监听在 `OnViewReady` / `OnOpen` 中通过 `self.Listen(view.X.onClick, callback)` 绑定，由 `FairyUIFormComponent` 在 `OnClose` 与 `Dispose` 时自动逆序解绑；Hotfix / HotfixView 禁止直接调用 `EventListener.Add/Remove`（`ET0800`）。异步逻辑捕获 `EntityRef`，owner 销毁后退出。`UIPackage.AddPackage/RemovePackage` 只能经 `FairyUIPackageManager`；禁止 `GameObject.Find*`、`Resources.Load*` 和 UGUI/TMPro 引用（`ET0700–ET0702`，`ET0703` 守卫禁止用 `[SuppressMessage]` 绕过 `ET0700–ET0702`、`ET0800–ET0801`）。
 - HotfixView 不引用 `UnityGameFramework.Runtime.GameEntry`；需要框架服务时放到 ModelView Component 方法（如 `FairyDialogFormComponent.PauseGameIfRequested()`）。
 

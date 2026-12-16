@@ -1,20 +1,16 @@
 using System;
 using System.Collections.Generic;
 using FairyGUI;
-using GameFramework.UI;
 using UnityEngine;
 
 namespace Game
 {
     /// <summary>
-    /// FairyGUI 原生的界面组辅助器(design §10.3):
-    /// 一个挂在 GRoot 下的全屏显示容器,内含一个安全区容器。
-    /// 安全区容器按 Screen.safeArea 换算到 GRoot 设计坐标(Y 轴翻转、
-    /// 除以 contentScaleFactor),方向/安全区变化时统一重算;
-    /// 界面默认挂安全区容器(页面经 FairyGUI 关系适配),全屏界面(descriptor
-    /// fullScreen)挂全屏覆盖容器。
+    /// FairyGUI 界面组的布局容器：挂在 GRoot 下，内含安全区容器与全屏覆盖层。
+    /// 安全区按 Screen.safeArea 换算到 GRoot 设计坐标（Y 轴翻转、按缩放因子归一），
+    /// 方向或安全区变化时统一重算；普通界面挂安全区容器，descriptor fullScreen 界面挂全屏容器。
     /// </summary>
-    public sealed class FairyUIGroupHelper : IUIGroupHelper
+    public sealed class FairyUIGroupHelper
     {
         private readonly List<GComponent> m_Forms = new List<GComponent>();
         private readonly List<GComponent> m_SafeAreaForms = new List<GComponent>();
