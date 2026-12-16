@@ -34,17 +34,5 @@ namespace ET.Analyzer
 
             return false;
         }
-
-        public static bool HasAttribute(this ISymbol symbol, string AttributeName)
-        {
-            foreach (AttributeData? attributeData in symbol.GetAttributes())
-            {
-                if (attributeData.AttributeClass?.ToString() == AttributeName)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
     }
 }

@@ -172,24 +172,7 @@ namespace Game.Editor
                 return null;
             }
 
-            string[] compatibleVersions = versions.compatible;
-            if (compatibleVersions != null)
-            {
-                foreach (string version in compatibleVersions)
-                {
-                    if (IsStableVersion(version))
-                    {
-                        return version;
-                    }
-                }
-            }
-
-            return IsStableVersion(versions.latestCompatible) ? versions.latestCompatible : null;
-        }
-
-        private static bool IsStableVersion(string version)
-        {
-            return !string.IsNullOrEmpty(version) && version.IndexOf('-') < 0;
+            return PackageVersionSelection.SelectLatestStable(versions.compatible, versions.latestCompatible);
         }
 
         private static Dictionary<string, string> LoadManifestDependencies()

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using ET.Analyzer;
+using ET.Analyzer.Custom;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -57,6 +58,10 @@ internal static class Program
                 public static Object LoadAsync(string path) { return null!; }
                 public static Object[] LoadAll(string path) { return null!; }
                 public static void UnloadAsset(Object asset) { }
+            }
+            public static class Debug
+            {
+                public static void Log(object message) { }
             }
             public struct Color { }
         }
@@ -326,12 +331,118 @@ internal static class Program
             "using System.Diagnostics.CodeAnalysis;\nusing Game;\n[SuppressMessage(\"Custom\", \"ET0801\")]\npublic static class Probe { public static int Run() { return GameEntry.Camera; } }",
             ["ET0703"]);
 
+        // ET0502/ET0505/ET0506：移除旧豁免特性后，命名/日志/字符串拼接规则不可被特性绕过。
+        await Run(
+            "ET0505: legacy IgnoreLogMethod on class no longer suppresses Debug.Log",
+            "Game",
+            "ET0505LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Method)]
+                public sealed class IgnoreLogMethodAttribute : System.Attribute { }
+                [IgnoreLogMethod]
+                public static class Probe { public static void Run() { UnityEngine.Debug.Log("x"); } }
+            }
+            """,
+            ["ET0505"],
+            new CustomLogMethodAnalyzer(),
+            ["ET05"]);
+
+        await Run(
+            "ET0505: legacy IgnoreLogMethod on method no longer suppresses Debug.Log",
+            "Game",
+            "ET0505LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Method)]
+                public sealed class IgnoreLogMethodAttribute : System.Attribute { }
+                public static class Probe { [IgnoreLogMethod] public static void Run() { UnityEngine.Debug.Log("x"); } }
+            }
+            """,
+            ["ET0505"],
+            new CustomLogMethodAnalyzer(),
+            ["ET05"]);
+
+        await Run(
+            "ET0506: legacy IgnoreStringConcat on method no longer suppresses string +",
+            "Game",
+            "ET0506LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Method)]
+                public sealed class IgnoreStringConcatAttribute : System.Attribute { }
+                public static class Probe { [IgnoreStringConcat] public static string Run() { return "a" + "b"; } }
+            }
+            """,
+            ["ET0506"],
+            new CustomStringConcatAnalyzer(),
+            ["ET05"]);
+
+        await Run(
+            "ET0506: legacy IgnoreStringConcat on class no longer suppresses string.Format",
+            "Game",
+            "ET0506LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Class | System.AttributeTargets.Method)]
+                public sealed class IgnoreStringConcatAttribute : System.Attribute { }
+                [IgnoreStringConcat]
+                public static class Probe { public static string Run() { return string.Format("{0}", 1); } }
+            }
+            """,
+            ["ET0506"],
+            new CustomStringConcatAnalyzer(),
+            ["ET05"]);
+
+        await Run(
+            "ET0502: legacy IgnoreFieldDeclaration no longer suppresses field naming",
+            "Game",
+            "ET0502LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Field)]
+                public sealed class IgnoreFieldDeclarationAttribute : System.Attribute { }
+                public static class Probe { [IgnoreFieldDeclaration] public static int badName; }
+            }
+            """,
+            ["ET0502"],
+            new CustomDeclarationAnalyzer(),
+            ["ET05"]);
+
+        await Run(
+            "ET0502: legacy IgnorePropertyDeclaration no longer suppresses property naming",
+            "Game",
+            "ET0502LegacyTest.cs",
+            """
+            namespace Game
+            {
+                [System.AttributeUsage(System.AttributeTargets.Property)]
+                public sealed class IgnorePropertyDeclarationAttribute : System.Attribute { }
+                public static class Probe { [IgnorePropertyDeclaration] public static int badName { get; set; } }
+            }
+            """,
+            ["ET0502"],
+            new CustomDeclarationAnalyzer(),
+            ["ET05"]);
+
         Console.WriteLine();
         Console.WriteLine(s_Failures == 0 ? "ALL ANALYZER TESTS PASSED" : $"ANALYZER TEST FAILURES: {s_Failures}");
         return s_Failures == 0 ? 0 : 1;
     }
 
-    private static async Task Run(string name, string assemblyName, string filePath, string source, string[] expectedDiagnosticIds)
+    private static async Task Run(
+        string name,
+        string assemblyName,
+        string filePath,
+        string source,
+        string[] expectedDiagnosticIds,
+        DiagnosticAnalyzer? analyzer = null,
+        string[]? diagnosticPrefixes = null)
     {
         SyntaxTree[] trees =
         [
@@ -352,10 +463,12 @@ internal static class Program
             return;
         }
 
-        CompilationWithAnalyzers withAnalyzers = compilation.WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new CustomUiBoundaryAnalyzer()));
+        analyzer ??= new CustomUiBoundaryAnalyzer();
+        diagnosticPrefixes ??= GuardedUiDiagnosticPrefixes;
+        CompilationWithAnalyzers withAnalyzers = compilation.WithAnalyzers(ImmutableArray.Create(analyzer));
         ImmutableArray<Diagnostic> diagnostics = await withAnalyzers.GetAllDiagnosticsAsync();
         Diagnostic[] actual = diagnostics
-            .Where(d => d.Id.StartsWith("ET07", StringComparison.Ordinal) || d.Id.StartsWith("ET08", StringComparison.Ordinal))
+            .Where(d => diagnosticPrefixes.Any(prefix => d.Id.StartsWith(prefix, StringComparison.Ordinal)))
             .OrderBy(d => d.Id, StringComparer.Ordinal)
             .ThenBy(d => d.Location.SourceSpan.Start)
             .ToArray();
