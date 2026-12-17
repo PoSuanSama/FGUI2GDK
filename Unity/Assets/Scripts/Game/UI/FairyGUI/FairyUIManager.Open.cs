@@ -108,6 +108,16 @@ namespace Game
 
                 m_PendingOpenAssets.Add(operationId, descriptorAssetName);
 
+#if UNITY_EDITOR
+                Func<string, CancellationToken, UniTask> beforeDescriptorLoad =
+                    BeforeDescriptorLoadForTesting;
+                if (beforeDescriptorLoad != null)
+                {
+                    await beforeDescriptorLoad(descriptorAssetName, openToken);
+                    ThrowIfOpenInvalidated(lifecycleGeneration, openToken);
+                }
+#endif
+
                 ResourceComponent descriptorResource = GameEntry.Resource;
                 if (descriptorResource == null)
                 {
@@ -192,14 +202,13 @@ namespace Game
                     OperationId = operationId,
                 };
 
+#if UNITY_EDITOR
+                Action<IFairyUIPresenter> afterViewReady = AfterViewReadyForTesting;
+                AfterViewReadyForTesting = null;
+#endif
                 pendingPresenter.OnViewReady(pendingContext);
 #if UNITY_EDITOR
-                if (AfterViewReadyForTesting != null)
-                {
-                    Action<IFairyUIPresenter> afterViewReady = AfterViewReadyForTesting;
-                    AfterViewReadyForTesting = null;
-                    afterViewReady(pendingPresenter);
-                }
+                afterViewReady?.Invoke(pendingPresenter);
 #endif
                 Report(FairyUIOpenStage.View, 0.7f, descriptor.PackageName);
                 await FairyPackageManager.WaitForPendingAssetsAsync(packageLease, openToken);
@@ -231,20 +240,12 @@ namespace Game
                 packageLease = null;
 
                 m_LoadedForms.Add(serialId, form);
-                try
-                {
-                    form.AttachToGroup(userData);
-                    form.OnOpen(userData);
-                    group.Refresh();
-                    form.AttachOwnerCancellation(
-                        ownerToken,
-                        ownedSerialId => RequestCloseOwnedUIForm(lifecycleGeneration, ownedSerialId));
-                }
-                catch
-                {
-                    RollbackForm(form, userData);
-                    throw;
-                }
+                form.AttachToGroup(userData);
+                form.OnOpen(userData);
+                RefreshWindows();
+                form.AttachOwnerCancellation(
+                    ownerToken,
+                    ownedSerialId => RequestCloseOwnedUIForm(lifecycleGeneration, ownedSerialId));
 
                 if (form.IsDisposed)
                 {
@@ -303,12 +304,13 @@ namespace Game
 
         private void RollbackForm(FairyUIForm form, object userData)
         {
-            if (form == null || form.IsDisposed)
+            if (form == null)
             {
                 return;
             }
 
-            m_LoadedForms.Remove(form.SerialId);
+            int serialId = form.SerialId;
+            m_LoadedForms.Remove(serialId);
             FairyUIGroup group = form.UIGroup;
             try
             {
@@ -316,21 +318,24 @@ namespace Game
             }
             catch (Exception exception)
             {
-                Log.Error("Failed to remove FairyGUI form '{0}' from its group during rollback: {1}", form.SerialId, exception);
+                Log.Error("Failed to remove FairyGUI form '{0}' from its group during rollback: {1}", serialId, exception);
+            }
+
+            if (!form.IsDisposed)
+            {
+                try
+                {
+                    form.OnClose(isShutdown: false, userData: userData);
+                }
+                catch (Exception exception)
+                {
+                    Log.Error("Failed to close FairyGUI form '{0}' during rollback: {1}", serialId, exception);
+                }
             }
 
             try
             {
-                form.OnClose(isShutdown: false, userData: userData);
-            }
-            catch (Exception exception)
-            {
-                Log.Error("Failed to close FairyGUI form '{0}' during rollback: {1}", form.SerialId, exception);
-            }
-
-            try
-            {
-                group?.Refresh();
+                RefreshWindows();
             }
             catch (Exception exception)
             {

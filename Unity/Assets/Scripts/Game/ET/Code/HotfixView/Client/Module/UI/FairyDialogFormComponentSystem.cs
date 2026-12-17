@@ -67,6 +67,7 @@ namespace ET.Client
         [EntitySystem]
         private static void FairyUIFormOnClose(this FairyDialogFormComponent self)
         {
+            ++self.OnCloseCount;
             self.ResumeGameIfRequested();
 
             self.ButtonClick = null;

@@ -59,7 +59,7 @@ ET Flow / HotfixView System
 - `FairyUIManager` 在 `Initialize()` 注册 `PlayerLoopHelper.AddAction(PlayerLoopTiming.Update, ...)`，每帧驱动已加载窗体更新并在 `Shutdown()` 注销；`OpenFairyUIFormAsync` 直接完成或回滚，不再通过 GF 事件/请求对象桥接。打开失败路径继续按 Context → Presenter.OnClose → View.Dispose → PackageLease 逆序释放。
 - FairyGUI 视图由单一 GRoot 承载，每个 UIGroup 映射为 GRoot 下的组容器（含安全区子容器）。
 - `FairyUIManager` 把 Stage 挂到 GameEntry 下 Builtin(GameFramework 实例根)的静态 `UI` 节点下；节点静态存在于 `GameFramework.prefab`，运行时不动态创建。
-- UI 注册元数据来自纯文本 `Design/FairyGUI/ui_config.json`；`Generate-FairyUIFormConfig.ps1` 生成共享层 `FairyUIFormConfigRegistry`、ET 层 `UGFUIFormId` 与 `FairyUIFormComponentRegistryGenerated.RegisterAll()`，运行时不依赖 Luban / TablesComponent。新增界面只需在 JSON 中填写 `ComponentType`，生成代码以强类型 `owner.AddChild<T>()` 注册并在编译期校验类型是否存在。
+- UI 注册元数据来自纯文本 `Design/FairyGUI/ui_config.json`；`Generate-FairyUIFormConfig.ps1` 生成共享层 `FairyUIFormConfigRegistry`、ET 层 `UGFUIFormId`、`FairyUIFormComponentRegistryGenerated.RegisterAll()` 以及从 `AssetName` 推导的 `DescriptorAssetName`，运行时不依赖 Luban / TablesComponent。新增界面需在 JSON 中登记 ID、包/组件身份与（单实例的）`ComponentType`，生成代码以强类型 `owner.AddChild<T>()` 注册并在编译期校验类型是否存在。
 - descriptor JSON 由 `ui_config.json` + FairyGUI 工程映射生成（`Generate-FairyUIFormDescriptors.ps1`），打开时校验 descriptor 身份与注册表策略未漂移。
 - owner token 在打开成功后仍持续拥有窗体；取消按 serial ID 关闭，Close/Recycle/失败路径幂等释放。
 - 包租约支持依赖拓扑、并发合并与逆序释放；最后租约释放后才 `UIPackage.RemovePackage`。
@@ -72,7 +72,7 @@ ET Flow / HotfixView System
 | 本地化 | `FairyLocalization` | 打开链 AcquireAsync 后、CreateObject 前按当前语言 `SetStringsSource`，按包幂等。已知边界：vendor SDK 快照的 TranslateComponent 不翻主文本，需升级 SDK 或补丁 |
 | 声音 | `FairySound` | `UIConfig.soundRedirect` 钩子把 click=10001/select=10000 重定向到 GDK UISound 组；未映射资源只诊断一次 |
 | 安全区 | `FairyUIGroupHelper` | `Screen.safeArea` 像素经 contentScaleFactor 缩放 + Y 翻转换算到 GRoot 设计坐标；变化重算幂等；安全区不小于 1280×720 设计基准时窗体铺满安全区并经关系适配，小于基准时（如 16:9 4K 叠加刘海 inset）保持 1280×720 基准布局后等比缩小并居中；descriptor `fullScreen` 标记决定是否挂安全区容器；组内安全区容器固定为 child index 0，`fullScreen` 窗体按深度排在其后并作为覆盖层 |
-| 输入/焦点/手柄 | `FairyInputService` | Input System 轮询方向导航 + 确认/取消映射到顶部窗体导航根；焦点恢复可测试 |
+| 输入/焦点/手柄 | `FairyInputService` | Input System 轮询方向导航 + 确认/取消映射到顶部窗体导航根；打开/关闭恢复焦点可测试，被动展示 widget 不进入按钮候选（如 `FairyInventoryItemWidget` 显式 `focusable=false`） |
 | 色觉 | `FairyColorBlindness` | 语义颜色 lint；URP 下旧 ColorBlindnessEffect(OnPostRender) 不生效，Player 滤镜需新 URP RendererFeature（已记录为后续批次） |
 
 ### ET 入口
@@ -83,7 +83,7 @@ ET Flow / HotfixView System
 - 打开走 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`，失败或取消会在 `UIComponentSystem` 内回滚并释放 CTS；`CloseFairyUIForm` 按 owned serial 关闭。
 - `ModelView` 内的纯 C# Component（`FairyUIFormComponent` 子类）承载 View 字段、事件委托、状态与打开数据（`[EnableClass]`）；`HotfixView` 内的静态 System 承担业务表现与派发，不持有实例/静态字段（ET0004）。
 - 视图由官方生成器输出至 `Unity/Assets/Scripts/Game/Generate/FairyGUI/Package1/`（namespace `Game.FairyGUI.Package1`），业务通过强类型成员访问；事件在 ViewReady / Open 中用 Component 的 `Listen(view.X.onClick, callback)` 绑定，框架在 OnClose 和 Dispose 时自动逆序解绑，业务不要直接调用 `EventListener.Add/Remove`。异步回调捕获 `EntityRef` 并在 owner 失效时退出。
-- 已迁移界面：Demo、Inventory、ItemDetail、InventoryOverlay、RuntimeInspector、Dialog、Settings、Achievement、Hud。新增界面时在 `ui_config.json` 填写 `ComponentType` 并运行 `Generate-FairyUIFormConfig.ps1`（不要手工修改 `FairyGUIBootstrap`），再在对应 Flow 中通过 `UIComponentFairyUIBridge` / `FairyFormFlow` 打开。单实例界面统一走 `FairyFormFlow.OpenSingleInstanceAsync` / `Close`；多实例详情窗由 `FairyInventoryFlow` 独立管理。
+- 已迁移界面：Demo、Inventory、ItemDetail、InventoryOverlay、RuntimeInspector、Dialog、Settings、Achievement、Hud。新增界面时在 `ui_config.json` 填写 `ComponentType` 并运行 `Generate-FairyUIFormConfig.ps1`（不要手工修改 `FairyGUIBootstrap`）；生成器同时从 `AssetName` 推导强类型 `DescriptorAssetName`，Flow 不再硬编码 descriptor 路径。单实例界面统一走 `FairyFormFlow.OpenSingleInstanceAsync(owner, uiId, new FairyFormInstanceData(owner))` / `FairyFormFlow.Close(openData)`：同 owner 已加载则置顶并返回原 serial，加载中重复打开合并，跨 owner 接管会被拒绝；单实例界面已打开或加载中时绕过 Flow 的直接打开也会被拒绝（首次打开仍可使用公开底层入口），多实例入口不得调用该 Flow。多实例详情窗由 `FairyInventoryFlow` 独立管理。
 - Dialog 的暂停/恢复由 `FairyDialogFormComponent` 在 ModelView 侧调用 `Game.GameEntry.Base`；HotfixView 不直接引用 UnityGameFramework.Runtime 的 GameEntry。
 
 ### 编译期护栏（Share/Analyzer）
@@ -98,7 +98,7 @@ ET Flow / HotfixView System
 
 Roslyn 的 `SuppressMessage` 不受 `NotConfigurable` 约束，因此 `ET0703` 作为守卫：检测到用 `[SuppressMessage]` 压制 `ET0700–ET0702`、`ET0800`、`ET0801`（或守卫自身）时，会在编译结束报告未被压制的硬错误。`ET0703` 的守卫范围只覆盖现有硬规则，不阻止其他无关规则的正常抑制。
 
-分析器有独立回归测试 `Share/Analyzer.Tests`（26 个用例覆盖 ET0700–ET0702、ET0703–ET0799 抑制守卫与 ET0800–ET0801）。修改分析器后需重新构建 `Share/Analyzer` 并把 `Share.Analyzer.dll` 同步到 `Unity/Assets/Plugins/`，再由 Unity 编译验证。旧 GameHot Presenter 规则（ET0601–ET0604）与旧 Presenter 注册表已随 GameHot UI 链路移除。
+分析器有独立回归测试 `Share/Analyzer.Tests`（覆盖 ET0700–ET0702、ET0703–ET0799 抑制守卫与 ET0800–ET0801，实际用例数以 `Verify-GDKGuards.ps1` 输出为准）。修改分析器后需重新构建 `Share/Analyzer` 并把 `Share.Analyzer.dll` 同步到 `Unity/Assets/Plugins/`，再由 Unity 编译验证。旧 GameHot Presenter 规则（ET0601–ET0604）与旧 Presenter 注册表已随 GameHot UI 链路移除。
 
 ## AI 编辑与 XML 契约
 
@@ -346,7 +346,7 @@ D:\Unity\Project\GDK_FGUI\GDK_FGUI.fairy
 
 ## 验证
 
-统一确定性守卫（与 `.github/workflows/gdk-guards.yml` 使用同一入口）：分析器回归测试 + 生成配置漂移检查 + 变更路径守卫：
+统一确定性守卫（与 `.github/workflows/gdk-guards.yml` 使用同一入口）：分析器回归测试 + 生成配置漂移检查 + FairyGUI 生成 descriptor 漂移检查（`Generate-FairyUIFormDescriptors.ps1 -Check`，`-SkipGuard` 不会跳过它）+ 变更路径守卫：
 
 ```powershell
 pwsh -NoProfile -File ./Tools/Shell/Verify-GDKGuards.ps1

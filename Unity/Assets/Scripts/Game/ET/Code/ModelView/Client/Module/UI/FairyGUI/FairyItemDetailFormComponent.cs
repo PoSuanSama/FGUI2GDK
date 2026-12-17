@@ -42,5 +42,6 @@ namespace ET.Client
         public int CoverCount;
         public int RevealCount;
         public int RefocusCount;
+        public int OnCloseCount;
     }
 }

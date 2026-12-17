@@ -13,6 +13,8 @@
         "Game.ET.Code.ModelView",
         "Game",
         "GameFramework",
+        "UnityGameFramework.Runtime",
+        "UnityGameFramework.Extension",
         "FairyGUI",
         "AgentBridge.Editor",
         "UniTask"

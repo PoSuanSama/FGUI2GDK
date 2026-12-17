@@ -1,4 +1,5 @@
 using FairyGUI;
+using GameFramework;
 using GameFramework.Event;
 
 namespace Game
@@ -36,8 +37,6 @@ namespace Game
 
         public virtual void OnInit(object userData)
         {
-            m_Events = EventContainer.Create(this);
-            m_Resources = ResourceContainer.Create(this);
             m_Children = FairyEntityContainer.Create(this);
         }
 
@@ -60,12 +59,33 @@ namespace Game
             m_Children?.RecycleAllEntities();
             m_Children?.Dispose();
             m_Children = null;
-            m_Events?.UnsubscribeAll(false);
-            m_Events?.Clear();
+            EventContainer events = m_Events;
             m_Events = null;
-            m_Resources?.UnloadAllAssets(false);
-            m_Resources?.Clear();
+            if (events != null)
+            {
+                try
+                {
+                    events.UnsubscribeAll(false);
+                }
+                finally
+                {
+                    ReferencePool.Release(events);
+                }
+            }
+
+            ResourceContainer resources = m_Resources;
             m_Resources = null;
+            if (resources != null)
+            {
+                try
+                {
+                    resources.UnloadAllAssets(false);
+                }
+                finally
+                {
+                    ReferencePool.Release(resources);
+                }
+            }
             if (View != null)
             {
                 View.Dispose();
@@ -104,7 +124,7 @@ namespace Game
 
         public void Subscribe(int id, System.EventHandler<GameEventArgs> handler)
         {
-            m_Events?.Subscribe(id, handler);
+            (m_Events ??= EventContainer.Create(this)).Subscribe(id, handler);
         }
 
         public void Unsubscribe(int id, System.EventHandler<GameEventArgs> handler)
@@ -114,7 +134,8 @@ namespace Game
 
         public void UnloadAsset(UnityEngine.Object asset)
         {
-            m_Resources?.UnloadAsset(asset);
+            // 卸载外部资产也是实际使用资源容器，按需创建后再交给底层卸载。
+            (m_Resources ??= ResourceContainer.Create(this)).UnloadAsset(asset);
         }
     }
 }

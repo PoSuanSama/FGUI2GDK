@@ -292,10 +292,12 @@ namespace Game
         {
             ResourceComponent resourceComponent = state.ResourceComponent;
             string assetPath = null;
+            UnityEngine.Object asset = null;
+            bool transferred = false;
             try
             {
                 assetPath = s_Catalog.ResolveRuntimeAsset(state.Name, name, extension);
-                UnityEngine.Object asset = await LoadAssetAsync(
+                asset = await LoadAssetAsync(
                     resourceComponent,
                     assetPath,
                     type,
@@ -303,11 +305,11 @@ namespace Game
                 VerifyAssetHash(state.Name, assetPath, asset);
                 if (!IsCurrent(state) || state.Package == null)
                 {
-                    UnloadAsset(resourceComponent, asset);
                     return;
                 }
 
                 state.LoadedAssets.Add(asset);
+                transferred = true;
                 item.owner.SetItemAsset(item, asset, DestroyMethod.None);
             }
             catch (OperationCanceledException) when (state.LoadCancellation.IsCancellationRequested)
@@ -328,6 +330,11 @@ namespace Game
             }
             finally
             {
+                if (!transferred && asset != null)
+                {
+                    UnloadAsset(resourceComponent, asset);
+                }
+
                 state.PendingAssetLoads--;
                 if (state.PendingAssetLoads == 0)
                 {
@@ -375,37 +382,41 @@ namespace Game
                     "FairyGUI resource component is unavailable.");
             }
 
+            UnityEngine.Object asset;
             if (type == typeof(Texture))
             {
-                return await resourceComponent.LoadAssetAsync<Texture>(
+                asset = await resourceComponent.LoadAssetAsync<Texture>(
                     assetPath,
                     cancellationToken: cancellationToken);
             }
-
-            if (type == typeof(AudioClip))
+            else if (type == typeof(AudioClip))
             {
-                return await resourceComponent.LoadAssetAsync<AudioClip>(
+                asset = await resourceComponent.LoadAssetAsync<AudioClip>(
                     assetPath,
                     cancellationToken: cancellationToken);
             }
-
-            if (type == typeof(TextAsset))
+            else if (type == typeof(TextAsset))
             {
-                return await resourceComponent.LoadAssetAsync<TextAsset>(
+                asset = await resourceComponent.LoadAssetAsync<TextAsset>(
                     assetPath,
                     cancellationToken: cancellationToken);
             }
-
-            if (type == typeof(Font))
+            else if (type == typeof(Font))
             {
-                return await resourceComponent.LoadAssetAsync<Font>(
+                asset = await resourceComponent.LoadAssetAsync<Font>(
                     assetPath,
                     cancellationToken: cancellationToken);
             }
-
-            return await resourceComponent.LoadAssetAsync<UnityEngine.Object>(
-                assetPath,
-                cancellationToken: cancellationToken);
+            else
+            {
+                asset = await resourceComponent.LoadAssetAsync<UnityEngine.Object>(
+                    assetPath,
+                    cancellationToken: cancellationToken);
+            }
+#if UNITY_EDITOR
+            NotifyAssetLoadedForTesting(assetPath, asset);
+#endif
+            return asset;
         }
     }
 }

@@ -16,5 +16,8 @@ namespace ET.Client
         public FairyInventoryOverlayOpenData OpenData;
 
         public EventCallback1 CloseClick;
+
+        /// <summary>派发自检/冒烟断言计数:由 HotfixView System 递增。</summary>
+        public int OnCloseCount;
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using FairyGUI;
+using GameFramework;
 
 namespace Game
 {
@@ -147,16 +148,18 @@ namespace Game
 
             if (m_Events != null)
             {
-                TryCleanup(() => m_Events.UnsubscribeAll(false), ref firstException);
-                TryCleanup(m_Events.Clear, ref firstException);
+                EventContainer events = m_Events;
                 m_Events = null;
+                TryCleanup(() => events.UnsubscribeAll(false), ref firstException);
+                TryCleanup(() => ReferencePool.Release(events), ref firstException);
             }
 
             if (m_Resources != null)
             {
-                TryCleanup(() => m_Resources.UnloadAllAssets(false), ref firstException);
-                TryCleanup(m_Resources.Clear, ref firstException);
+                ResourceContainer resources = m_Resources;
                 m_Resources = null;
+                TryCleanup(() => resources.UnloadAllAssets(false), ref firstException);
+                TryCleanup(() => ReferencePool.Release(resources), ref firstException);
             }
 
             TryCleanup(() => m_LifetimeCancellationSource?.Dispose(), ref firstException);

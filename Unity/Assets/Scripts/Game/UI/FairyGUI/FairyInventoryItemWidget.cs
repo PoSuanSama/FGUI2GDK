@@ -14,6 +14,8 @@ namespace Game
                 throw new GameFramework.GameFrameworkException("Failed to create FairyGUI InventoryItem widget.");
             }
 
+            // The demo item is a passive display widget, not an input control.
+            view.focusable = false;
             widget.SetView(view);
             return widget;
         }

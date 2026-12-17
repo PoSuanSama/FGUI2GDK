@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -182,7 +182,7 @@ namespace ET
 
                 await UniTask.Yield(PlayerLoopTiming.Update);
                 if (uiManager.GetAllLoadedUIForms().Length != 0 ||
-                    uiManager.GetAllLoadingUIFormSerialIds().Length != 0)
+                    uiManager.LoadingUIFormCount != 0)
                 {
                     throw new InvalidOperationException(
                         "ET FairyGUI bootstrap shutdown test requires an otherwise idle UI manager.");
@@ -221,7 +221,7 @@ namespace ET
                 }
 
                 if (frameworkUIManager.GetAllLoadedUIForms().Length != 0 ||
-                    frameworkUIManager.GetAllLoadingUIFormSerialIds().Length != 0)
+                    frameworkUIManager.LoadingUIFormCount != 0)
                 {
                     throw new InvalidOperationException(
                         "ET FairyGUI shutdown left a loaded or loading GF form.");

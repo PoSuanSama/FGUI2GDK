@@ -184,7 +184,7 @@ FairyGUI 是唯一 UI 后端；UI 只走 ET：ModelView 纯 C# Component/Flow + 
 
 ### 第二步：准备配置
 
-- UI 注册表：`Design/FairyGUI/ui_config.json`（纯文本事实来源）。修改后运行 `pwsh -NoProfile -File Tools/FairyGUI/Generate-FairyUIFormConfig.ps1`，生成 `Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs` 与 `UGFUIFormId.cs`；不再使用 Excel/Luban UI 表。
+- UI 注册表：`Design/FairyGUI/ui_config.json`（纯文本事实来源）。修改后运行 `pwsh -NoProfile -File Tools/FairyGUI/Generate-FairyUIFormConfig.ps1`，生成 `Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs`、`UGFUIFormId.cs`、`FairyUIFormComponentRegistry.Generated.cs` 以及带 `DescriptorAssetName` 的配置；配套 descriptor 由 `Tools/FairyGUI/Generate-FairyUIFormDescriptors.ps1` 生成并由统一守卫 `-Check` 校验。不再使用 Excel/Luban UI 表。
 - 纯文本数据表（例如成就表 `Design/Excel/ET/Datas/Achievement.xlsx`）按 ET Luban 配置导出，运行时通过 `Tables.Instance` 读取。
 - 修改后运行现有 Luban 导出流程，不手改 `DT*/DR*` 生成文件。
 
@@ -226,7 +226,7 @@ public static partial class FairyTestFormComponentSystem
 }
 ```
 
-界面 Flow 放在同目录（如 `FairySettingsFlow.cs`），用 `FairyFormFlow.OpenSingleInstanceAsync` / `Close` 或 `FairyInventoryFlow` 管理打开与置顶；打开入口通过 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`。新增界面时在 `Design/FairyGUI/ui_config.json` 配置，运行 `Generate-FairyUIFormConfig.ps1` 生成 `UGFUIFormId` 与组件工厂注册；`FairyUIManager` 仅接受 per-open Component Presenter 工厂，不存在类 Presenter 回退。
+界面 Flow 放在同目录（如 `FairySettingsFlow.cs`）。单实例界面统一用 `FairyFormFlow.OpenSingleInstanceAsync(owner, uiId, new FairyFormInstanceData(owner))` / `FairyFormFlow.Close(openData)`：同 owner 已加载则置顶，加载中重复打开合并，跨 owner 拒绝；多实例入口不得走该 Flow。详情多实例由 `FairyInventoryFlow` 管理；底层入口为 `UIComponent.OpenFairyUIFormAsync(uiId, userData)`。新增界面时在 `Design/FairyGUI/ui_config.json` 配置，运行 `Generate-FairyUIFormConfig.ps1` 生成 `UGFUIFormId`、组件工厂注册与 descriptor 路径；`FairyUIManager` 仅接受 per-open Component Presenter 工厂，不存在类 Presenter 回退。
 
 ### UI 生命周期与护栏
 

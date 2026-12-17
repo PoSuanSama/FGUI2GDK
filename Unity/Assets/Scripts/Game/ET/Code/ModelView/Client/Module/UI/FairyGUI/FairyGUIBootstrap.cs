@@ -61,6 +61,8 @@ namespace ET.Client
             {
                 FairyUIPackageRegistry.PreparePackage = null;
             }
+
+            FairyDialogFormComponent.ResetPauseOwnershipForRuntimeShutdown();
         }
 
         private static void EnsureGroup(FairyUIManager uiManager, string name, int depth)

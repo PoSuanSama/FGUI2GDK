@@ -24,21 +24,24 @@ namespace ET.Client
         [EntitySystem]
         private static void Destroy(this UIComponent self)
         {
-            foreach (CancellationTokenSource cancellation in self.PendingFairyUIOpens.Values)
+            List<CancellationTokenSource> pending = new List<CancellationTokenSource>(self.PendingFairyUIOpens.Values);
+            self.PendingFairyUIOpens.Clear();
+            foreach (CancellationTokenSource cancellation in pending)
             {
                 Cancel(cancellation);
                 cancellation.Dispose();
             }
 
-            self.PendingFairyUIOpens.Clear();
-            foreach (KeyValuePair<int, CancellationTokenSource> ownedForm in self.OwnedFairyUIForms)
+            List<KeyValuePair<int, CancellationTokenSource>> ownedForms =
+                new List<KeyValuePair<int, CancellationTokenSource>>(self.OwnedFairyUIForms);
+            self.OwnedFairyUIForms.Clear();
+            foreach (KeyValuePair<int, CancellationTokenSource> ownedForm in ownedForms)
             {
                 Cancel(ownedForm.Value);
                 CloseBySerialId(ownedForm.Key);
                 ownedForm.Value.Dispose();
             }
 
-            self.OwnedFairyUIForms.Clear();
             self.PendingFairyUIOpens = null;
             self.OwnedFairyUIForms = null;
             self.NextFairyUIOpenOperationId = 0;
@@ -119,6 +122,8 @@ namespace ET.Client
                         $"ET UI owner already tracks FairyGUI serial '{openedForm.SerialId}'.");
                 }
 
+                openedForm.AddClosedCallback(
+                    () => ReleaseOwnedFairyUIForm(currentOwner, openedForm.SerialId, ownerCancellation));
                 ownershipTransferred = true;
                 return openedForm;
             }
@@ -262,6 +267,22 @@ namespace ET.Client
             {
                 cancellation.Cancel();
             }
+        }
+
+        private static void ReleaseOwnedFairyUIForm(
+            UIComponent owner,
+            int serialId,
+            CancellationTokenSource ownerCancellation)
+        {
+            if (owner?.OwnedFairyUIForms == null ||
+                !owner.OwnedFairyUIForms.TryGetValue(serialId, out CancellationTokenSource tracked) ||
+                !ReferenceEquals(tracked, ownerCancellation))
+            {
+                return;
+            }
+
+            owner.OwnedFairyUIForms.Remove(serialId);
+            ownerCancellation.Dispose();
         }
 
         private static void CloseBySerialId(int serialId)

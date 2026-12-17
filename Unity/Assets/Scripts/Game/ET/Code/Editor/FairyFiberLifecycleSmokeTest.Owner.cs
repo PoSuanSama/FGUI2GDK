@@ -38,7 +38,7 @@ namespace ET
             }
 
             int originalLoadedForms = uiManager.GetAllLoadedUIForms().Length;
-            int originalLoadingForms = uiManager.GetAllLoadingUIFormSerialIds().Length;
+            int originalLoadingForms = uiManager.LoadingUIFormCount;
             int originalRootChildren = GRoot.inst?.numChildren ?? 0;
             bool originalPackageRegistered = UIPackage.GetByName("Package1") != null;
             IReadOnlyList<FairyPackageDiagnostic> originalPackageDiagnostics =
@@ -65,7 +65,7 @@ namespace ET
             }
 
             int baselineLoadedForms = uiManager.GetAllLoadedUIForms().Length;
-            int baselineLoadingForms = uiManager.GetAllLoadingUIFormSerialIds().Length;
+            int baselineLoadingForms = uiManager.LoadingUIFormCount;
             int baselineRootChildren = GRoot.inst?.numChildren ?? 0;
             UIPackage baselinePackage = UIPackage.GetByName("Package1");
             bool baselinePackageRegistered = baselinePackage != null;
@@ -132,7 +132,8 @@ namespace ET
                                 owner.GetOwnedFairyUIFormCount() != 0 ||
                                 owner.ChildrenCount() != 1 ||
                                 uiManager.GetAllLoadedUIForms().Length != baselineLoadedForms ||
-                                uiManager.GetAllLoadingUIFormSerialIds().Length != baselineLoadingForms ||
+                                uiManager.LoadingUIFormCount != baselineLoadingForms + 1 ||
+                                !uiManager.IsLoadingUIForm(DemoAsset) ||
                                 UIPackage.GetByName("Package1") == null)
                             {
                                 throw new InvalidOperationException(
@@ -233,7 +234,7 @@ namespace ET
                     owner.GetOwnedFairyUIFormCount() != 0 ||
                     root.ComponentsCount() != rootComponentBaseline ||
                     uiManager.GetAllLoadedUIForms().Length != baselineLoadedForms ||
-                    uiManager.GetAllLoadingUIFormSerialIds().Length != baselineLoadingForms ||
+                    uiManager.LoadingUIFormCount != baselineLoadingForms ||
                     (GRoot.inst?.numChildren ?? 0) != baselineRootChildren)
                 {
                     throw new InvalidOperationException(
@@ -265,7 +266,7 @@ namespace ET
                     originalPackageRegistered,
                     compareGeneration: false);
                 if (uiManager.GetAllLoadedUIForms().Length != originalLoadedForms ||
-                    uiManager.GetAllLoadingUIFormSerialIds().Length != originalLoadingForms ||
+                    uiManager.LoadingUIFormCount != originalLoadingForms ||
                     (GRoot.inst?.numChildren ?? 0) != originalRootChildren)
                 {
                     throw new InvalidOperationException(
@@ -363,4 +364,3 @@ namespace ET
         }
     }
 }
-

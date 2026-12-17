@@ -7,7 +7,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FairyGUI;
 using GameFramework;
-using GameFramework.ObjectPool;
 using GameFramework.Resource;
 using UnityEngine;
 using UnityGameFramework.Extension;
@@ -16,7 +15,7 @@ using UnityGameFramework.Runtime;
 namespace Game
 {
     /// <summary>
-    /// FairyGUI 描述符与资源加载辅助：校验 Luban 注册一致性，并负责 descriptor 的无类型加载与释放。
+    /// FairyGUI 描述符与资源加载辅助：负责 descriptor 的无类型加载与释放，并校验 UI 配置一致性。
     /// </summary>
     internal static class FairyUIFormAssets
     {
@@ -41,13 +40,14 @@ namespace Game
         }
 
         /// <summary>
-        /// 用 GF 无类型 LoadAsset 等待加载 descriptor TextAsset。
+        /// 以 GF 无类型 LoadAsset 等待加载 descriptor TextAsset。
         ///
-        /// 必须无类型:GF UIManager 打开窗体时对同一 assetName 发起的是无类型加载,
-        /// 对象池键为 (assetName, null)。有类型加载会产生 (assetName, typeof(TextAsset))
-        /// 的第二个池键,AssetBundle 模式下同一个 Unity 对象会被 Register 两次并抛
-        /// 同 key ArgumentException。取消语义与 Awaitable 扩展对齐:加载完成后取消会
-        /// 释放资产再抛 OperationCanceledException,取消后迟到的结果会被释放。
+        /// 必须保持无类型加载:GF ResourceComponent 的资产对象池按 (assetName, assetType)
+        /// 建键,无类型加载的池键为 (assetName, null)。若改为有类型加载,会额外产生
+        /// (assetName, typeof(TextAsset)) 的第二个池键,AssetBundle 模式下同一个 Unity
+        /// 对象会被重复 Register 并抛同 key ArgumentException。取消语义与 Awaitable 扩展
+        /// 对齐:加载完成后取消会释放资产再抛 OperationCanceledException,取消后迟到的
+        /// 结果会被释放。
         /// </summary>
         public static UniTask<TextAsset> LoadDescriptorTextAsync(
             string assetName,

@@ -16,14 +16,22 @@ namespace ET.Client
     {
         public static void FairyUIFormOnViewReady(FairyUIFormComponent formComponent)
         {
-            Dispatch<IFairyUIFormOnViewReady, IFairyUIFormOnViewReadySystem>(
-                formComponent, static (system, component) => system.Run(component));
+            DispatchCore<IFairyUIFormOnViewReady, IFairyUIFormOnViewReadySystem>(
+                formComponent,
+                static (system, component, _, _) => system.Run(component),
+                0f,
+                0f,
+                propagateExceptions: true);
         }
 
         public static void FairyUIFormOnOpen(FairyUIFormComponent formComponent)
         {
-            Dispatch<IFairyUIFormOnOpen, IFairyUIFormOnOpenSystem>(
-                formComponent, static (system, component) => system.Run(component));
+            DispatchCore<IFairyUIFormOnOpen, IFairyUIFormOnOpenSystem>(
+                formComponent,
+                static (system, component, _, _) => system.Run(component),
+                0f,
+                0f,
+                propagateExceptions: true);
         }
 
         public static void FairyUIFormOnClose(FairyUIFormComponent formComponent)
@@ -102,7 +110,8 @@ namespace ET.Client
             FairyUIFormComponent formComponent,
             Action<TSystem, FairyUIFormComponent, float, float> run,
             float elapseSeconds,
-            float realElapseSeconds)
+            float realElapseSeconds,
+            bool propagateExceptions = false)
             where TMarker : class
             where TSystem : class
         {
@@ -141,6 +150,11 @@ namespace ET.Client
                 }
                 catch (Exception exception)
                 {
+                    if (propagateExceptions)
+                    {
+                        throw;
+                    }
+
                     Log.Error(exception);
                 }
             }

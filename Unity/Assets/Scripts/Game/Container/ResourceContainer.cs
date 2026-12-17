@@ -21,6 +21,11 @@ namespace Game
         private readonly List<UnityEngine.Object> m_Assets = new List<UnityEngine.Object>();
         private CancellationTokenSource m_CancellationTokenSource;
 
+#if UNITY_EDITOR
+        internal static Action<UnityEngine.Object> AssetUnloadedForTesting;
+        internal static Func<UnityEngine.Object, UniTask> BeforeAsyncVersionCheckForTesting;
+#endif
+
         /// <summary>
         /// 容器生命周期代号。每次 Create/Clear/UnloadAllAssets 递增，
         /// 在途加载回调据此判断自己是否属于已失效的那一代。
@@ -66,13 +71,13 @@ namespace Game
                 T assetResult = asset as T;
                 if (assetResult == null)
                 {
-                    GameEntry.Resource.UnloadAsset(asset);
+                    UnloadResource(asset);
                     throw new GameFrameworkException(Utility.Text.Format("Load asset '{0}' failure load type is {1} but asset type is {2}.", assetName, asset.GetType(), typeof(T)));
                 }
                 //版本变化了，说明已经被销毁了，直接卸载
                 if(version != m_Version)
                 {
-                    GameEntry.Resource.UnloadAsset(asset);
+                    UnloadResource(asset);
                     return;
                 }
                 m_Assets.Add(assetResult);
@@ -131,10 +136,18 @@ namespace Game
                 return null;
             }
 
+#if UNITY_EDITOR
+            Func<UnityEngine.Object, UniTask> beforeVersionCheck = BeforeAsyncVersionCheckForTesting;
+            if (beforeVersionCheck != null)
+            {
+                await beforeVersionCheck(asset);
+            }
+#endif
+
             // 加载期间容器被清空：资源不再归属本容器，立即释放，避免泄漏。
             if (version != m_Version)
             {
-                GameEntry.Resource.UnloadAsset(asset);
+                UnloadResource(asset);
                 return null;
             }
 
@@ -145,7 +158,7 @@ namespace Game
         public void UnloadAsset(UnityEngine.Object asset)
         {
             m_Assets.Remove(asset);
-            GameEntry.Resource.UnloadAsset(asset);
+            UnloadResource(asset);
         }
 
         public void UnloadAllAssets()
@@ -157,7 +170,7 @@ namespace Game
             {
                 foreach (var asset in m_Assets)
                 {
-                    GameEntry.Resource.UnloadAsset(asset);
+                    UnloadResource(asset);
                 }
                 m_Assets.Clear();
             }
@@ -179,7 +192,7 @@ namespace Game
                 {
                     foreach (var asset in m_Assets)
                     {
-                        GameEntry.Resource.UnloadAsset(asset);
+                        UnloadResource(asset);
                     }
                     m_Assets.Clear();
                 }
@@ -189,6 +202,14 @@ namespace Game
                 m_CancellationTokenSource.Cancel();
                 m_CancellationTokenSource = null;
             }
+        }
+
+        private static void UnloadResource(object asset)
+        {
+            GameEntry.Resource.UnloadAsset(asset);
+#if UNITY_EDITOR
+            AssetUnloadedForTesting?.Invoke(asset as UnityEngine.Object);
+#endif
         }
     }
 }

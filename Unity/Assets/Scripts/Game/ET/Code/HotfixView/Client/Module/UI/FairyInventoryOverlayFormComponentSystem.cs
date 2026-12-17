@@ -47,6 +47,7 @@ namespace ET.Client
         [EntitySystem]
         private static void FairyUIFormOnClose(this FairyInventoryOverlayFormComponent self)
         {
+            ++self.OnCloseCount;
             self.CloseClick = null;
             self.OpenData = null;
         }

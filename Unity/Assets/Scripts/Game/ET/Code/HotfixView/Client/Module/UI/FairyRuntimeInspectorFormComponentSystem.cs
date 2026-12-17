@@ -82,7 +82,7 @@ namespace ET.Client
 
             FairyUIManager uiManager = FairyUIManager.Instance;
             int loadedForms = uiManager.GetAllLoadedUIForms().Length;
-            int loadingForms = uiManager.GetAllLoadingUIFormSerialIds().Length;
+            int loadingForms = uiManager.LoadingUIFormCount;
             int tableCount = 0;
             if (Tables.Instance != null && Tables.Instance.DataTables != null)
             {
@@ -111,17 +111,13 @@ namespace ET.Client
             }
 
             UIComponent owner = self.Owner;
-            if (owner == null)
+            int serialId = self.SerialId;
+            if (owner == null || serialId <= 0)
             {
                 return;
             }
 
-            FairyUIForm form = FairyUIManager.Instance.GetUIForm(
-                "Assets/Res/UI/FairyGUI/FairyRuntimeInspectorForm.json");
-            if (form != null)
-            {
-                UIComponentFairyUIBridge.CloseBySerialId(owner, form.SerialId);
-            }
+            UIComponentFairyUIBridge.CloseBySerialId(owner, serialId);
         }
     }
 }

@@ -117,6 +117,9 @@ namespace Game
             }
 
             resourceComponent.UnloadAsset(asset);
+#if UNITY_EDITOR
+            AssetUnloadedForTesting?.Invoke(asset);
+#endif
         }
 
         internal sealed class PackageState

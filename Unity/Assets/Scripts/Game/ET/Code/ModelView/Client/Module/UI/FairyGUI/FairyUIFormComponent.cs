@@ -46,7 +46,7 @@ namespace ET.Client
         private List<ListenerBinding> m_Listeners;
 
         /// <summary>
-        /// 当前窗体的 GF serial ID;尚未打开时为 0。
+        /// 当前窗体的 FairyGUI serial ID；尚未打开时为 0。
         /// </summary>
         public int SerialId => FairyForm?.SerialId ?? 0;
 

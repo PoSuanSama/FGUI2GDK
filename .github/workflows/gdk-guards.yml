@@ -23,7 +23,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Run analyzer tests, generated-config drift check and change guard
+      - name: Run analyzer tests, generated config/descriptor drift checks and change guard
         shell: pwsh
         run: |
           $eventName = '${{ github.event_name }}'

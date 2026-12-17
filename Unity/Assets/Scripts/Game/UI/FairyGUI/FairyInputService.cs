@@ -11,9 +11,9 @@ namespace Game
     /// FairyGUI 输入/焦点/手柄桥(阶段 D,design.md §10.4 MVP):
     /// 把 Input System 的方向键/左摇杆、Submit/Cancel 操作映射到 FairyGUI 焦点系统:
     /// - 方向:在 tabStopChildren 焦点根内按屏幕位置移动焦点;
-    /// - Submit/确认:触发当前焦点对象的 onClick(带焦点则触发按钮);
-    /// - Cancel/返回:关闭当前最上层 FairyGUI 窗体;
-    /// 焦点恢复由 FairyGUI Stage 的焦点历史(navRoot 移除时回退)原生处理。
+    /// - Submit/确认:仅触发顶层可用焦点按钮的 onClick;
+    /// - Cancel/返回:关闭当前最上层活跃 FairyGUI 窗体;
+    /// 输入服务按窗口栈变化显式记忆与恢复每张窗体的最近有效焦点。
     ///
     /// 指针/触摸/键盘文本输入已由 FairyGUI SDK 自身支持,本服务只补手柄与键盘导航。
     /// 工程 activeInputHandler=1(仅新 Input System),统一走设备轮询。
@@ -59,6 +59,9 @@ namespace Game
         private bool m_Initialized;
         private long m_NextRegistrationGeneration;
         private PlayerLoopRegistration m_PlayerLoopRegistration;
+        private readonly Dictionary<int, DisplayObject> m_LastFocusBySerial =
+            new Dictionary<int, DisplayObject>();
+        private int m_TrackedTopSerial;
 
 #if UNITY_EDITOR
         private int m_DiagnosticPollCount;
@@ -87,6 +90,7 @@ namespace Game
             try
             {
                 PlayerLoopHelper.AddAction(PlayerLoopTiming.Update, registration);
+                OnWindowStackChanged();
             }
             catch
             {
@@ -107,6 +111,13 @@ namespace Game
             PlayerLoopRegistration registration = m_PlayerLoopRegistration;
             m_PlayerLoopRegistration = null;
             registration?.Deactivate();
+            m_LastFocusBySerial.Clear();
+            m_TrackedTopSerial = 0;
+            Stage stage = Stage.inst;
+            if (stage != null && !stage.isDisposed)
+            {
+                stage.SetFocus(null);
+            }
         }
 
         private bool MoveNext(PlayerLoopRegistration registration)
@@ -208,8 +219,8 @@ namespace Game
         }
 
         /// <summary>
-        /// 在焦点根(tabStopChildren 容器)内按屏幕位置移动焦点。
-        /// 无焦点时给根内第一个可聚焦对象。返回是否发生了焦点变化。
+        /// 只在当前顶层窗体的可用按钮之间按屏幕位置移动焦点。
+        /// 当前焦点缺失、失效或属于旧窗体时，回退到顶层窗体的第一个可用按钮。
         /// </summary>
         public bool TryMoveFocus(int horizontal, int vertical)
         {
@@ -219,47 +230,50 @@ namespace Game
                 return false;
             }
 
-            DisplayObject focused = stage.focus;
-            Container navRoot = FindTabStopRoot(focused);
-            if (navRoot == null)
-            {
-                // 无焦点根:取最上层窗体的视图作为焦点根候选。
-                navRoot = FindTopFormNavRoot();
-            }
-
-            if (navRoot == null)
-            {
-                return false;
-            }
-
-            List<DisplayObject> candidates = CollectFocusable(navRoot);
+            FairyUIForm top = FindTopForm();
+            List<DisplayObject> candidates = CollectFocusable(top);
             if (candidates.Count == 0)
             {
+                if (stage.focus != null)
+                {
+                    stage.SetFocus(null);
+                }
+
                 return false;
+            }
+
+            DisplayObject focused = stage.focus;
+            if (focused == null || candidates.IndexOf(focused) < 0)
+            {
+                stage.SetFocus(candidates[0], true);
+                if (stage.focus != candidates[0])
+                {
+                    return false;
+                }
+
+                RememberFocus(top, candidates[0]);
+                return true;
             }
 
             DisplayObject target;
-            if (focused == null || !navRoot.IsAncestorOf(focused))
-            {
-                target = candidates[0];
-            }
-            else
-            {
-                target = MoveAmong(candidates, focused, horizontal, vertical);
-            }
-
+            target = MoveAmong(candidates, focused, horizontal, vertical);
             if (target == focused)
             {
                 return false;
             }
 
             stage.SetFocus(target, true);
-            // SetFocus 在祖先链不满足可聚焦条件时会静默失败,以实际焦点为准。
-            return stage.focus == target;
+            if (stage.focus != target)
+            {
+                return false;
+            }
+
+            RememberFocus(top, target);
+            return true;
         }
 
         /// <summary>
-        /// 触发当前焦点对象的点击(带按钮焦点则触发按钮)。
+        /// 仅当焦点是当前顶层窗体内可见、可用、在舞台上的按钮时触发点击。
         /// </summary>
         public bool ConfirmFocus()
         {
@@ -269,20 +283,14 @@ namespace Game
                 return false;
             }
 
-            GObject owner = stage.focus?.gOwner;
-            if (owner is GButton button)
+            FairyUIForm top = FindTopForm();
+            if (!TryGetButton(top, stage.focus, out GButton button))
             {
-                button.onClick.Call();
-                return true;
+                return false;
             }
 
-            if (owner != null && owner.onClick != null)
-            {
-                owner.onClick.Call();
-                return true;
-            }
-
-            return false;
+            button.onClick.Call();
+            return true;
         }
 
         /// <summary>
@@ -301,87 +309,102 @@ namespace Game
         }
 
         /// <summary>
-        /// 找当前视觉最上层的已加载窗体。
-        /// 判定:UIGroup.Depth 降序 → 组内 DepthInUIGroup 降序 → serial 降序
-        /// (serial 单调递增,后打开的窗体 serial 更大)。跨组比较必须以组深度优先,
-        /// 否则 Default 组内高 DepthInUIGroup 的窗体会被误判覆盖 Pop 组。
+        /// 找当前全局窗口栈中最顶层的活跃窗体。
         /// </summary>
         private static FairyUIForm FindTopForm()
         {
+            return FairyUIManager.Instance.FindTopActiveForm();
+        }
+
+        internal void OnWindowStackChanged()
+        {
+            if (!m_Initialized)
+            {
+                return;
+            }
+
+            Stage stage = Stage.inst;
+            if (stage == null || stage.isDisposed)
+            {
+                return;
+            }
+
             FairyUIManager manager = FairyUIManager.Instance;
-            FairyUIForm[] forms = manager.GetAllLoadedUIForms();
-            if (forms == null || forms.Length == 0)
+            List<int> releasedSerials = null;
+            foreach (int serial in m_LastFocusBySerial.Keys)
             {
-                return null;
-            }
-
-            FairyUIForm top = null;
-            int topGroupDepth = int.MinValue;
-            int topDepth = int.MinValue;
-            foreach (FairyUIForm form in forms)
-            {
-                if (form == null || form.UIGroup == null)
+                if (manager.GetUIForm(serial) == null)
                 {
-                    continue;
-                }
-
-                int groupDepth = form.UIGroup.Depth;
-                int depth = form.DepthInUIGroup;
-                if (top == null ||
-                    groupDepth > topGroupDepth ||
-                    (groupDepth == topGroupDepth && depth > topDepth) ||
-                    (groupDepth == topGroupDepth && depth == topDepth && form.SerialId > top.SerialId))
-                {
-                    top = form;
-                    topGroupDepth = groupDepth;
-                    topDepth = depth;
+                    releasedSerials ??= new List<int>();
+                    releasedSerials.Add(serial);
                 }
             }
 
-            return top;
-        }
-
-        private static Container FindTabStopRoot(DisplayObject from)
-        {
-            DisplayObject element = from;
-            while (element != null)
+            if (releasedSerials != null)
             {
-                if (element is Container container && container.tabStopChildren)
+                for (int i = 0; i < releasedSerials.Count; i++)
                 {
-                    return container;
+                    m_LastFocusBySerial.Remove(releasedSerials[i]);
                 }
-
-                element = element.parent;
             }
 
-            return null;
-        }
-
-        private static Container FindTopFormNavRoot()
-        {
-            // 取真正视觉最上层的窗体(与 CancelTopForm 同口径),而不是 GetAllLoadedUIForms
-            // 返回顺序里的第一个。
             FairyUIForm top = FindTopForm();
-            if (top?.View == null)
+            int topSerial = top?.SerialId ?? 0;
+            if (topSerial == m_TrackedTopSerial)
             {
-                return null;
+                return;
             }
 
-            // 焦点根可以是视图自身,也可以是视图祖先链上带 tabStopChildren 的容器
-            // (安全区容器/组容器都可能处于链条中间)。
-            DisplayObject view = top.View.displayObject;
-            if (view == null || view.stage == null)
+            if (m_TrackedTopSerial != 0)
             {
-                return null;
+                FairyUIForm previous = manager.GetUIForm(m_TrackedTopSerial);
+                DisplayObject focused = stage.focus;
+                if (previous != null && TryGetButton(previous, focused, out _))
+                {
+                    m_LastFocusBySerial[previous.SerialId] = focused;
+                }
             }
 
-            return FindTabStopRoot(view);
+            m_TrackedTopSerial = topSerial;
+            if (top == null)
+            {
+                stage.SetFocus(null);
+                return;
+            }
+
+            if (m_LastFocusBySerial.TryGetValue(topSerial, out DisplayObject remembered) &&
+                TryGetButton(top, remembered, out _))
+            {
+                stage.SetFocus(remembered);
+                if (stage.focus == remembered)
+                {
+                    return;
+                }
+            }
+
+            List<DisplayObject> candidates = CollectFocusable(top);
+            stage.SetFocus(candidates.Count > 0 ? candidates[0] : null);
         }
 
-        private static List<DisplayObject> CollectFocusable(Container root)
+        private void RememberFocus(FairyUIForm form, DisplayObject target)
+        {
+            if (form == null || target == null)
+            {
+                return;
+            }
+
+            m_LastFocusBySerial[form.SerialId] = target;
+            m_TrackedTopSerial = form.SerialId;
+        }
+
+        private static List<DisplayObject> CollectFocusable(FairyUIForm form)
         {
             List<DisplayObject> candidates = new List<DisplayObject>();
-            CollectFocusableRecursive(root, candidates);
+            if (form?.View?.displayObject is Container root && !root.isDisposed)
+            {
+                CollectFocusableRecursive(root, form, candidates);
+            }
+
             candidates.Sort((left, right) =>
             {
                 Vector2 leftPos = left.LocalToGlobal(Vector2.zero);
@@ -392,7 +415,10 @@ namespace Game
             return candidates;
         }
 
-        private static void CollectFocusableRecursive(Container container, List<DisplayObject> results)
+        private static void CollectFocusableRecursive(
+            Container container,
+            FairyUIForm form,
+            List<DisplayObject> results)
         {
             int count = container.numChildren;
             for (int i = 0; i < count; i++)
@@ -403,16 +429,54 @@ namespace Game
                     continue;
                 }
 
-                if (child.focusable)
+                if (child.gOwner is GButton && TryGetButton(form, child, out _))
                 {
                     results.Add(child);
                 }
 
-                if (child is Container childContainer && !childContainer.tabStopChildren)
+                if (child is Container childContainer)
                 {
-                    CollectFocusableRecursive(childContainer, results);
+                    CollectFocusableRecursive(childContainer, form, results);
                 }
             }
+        }
+
+        private static bool TryGetButton(FairyUIForm form, DisplayObject focused, out GButton button)
+        {
+            button = focused?.gOwner as GButton;
+            if (button == null ||
+                form?.View == null ||
+                focused.isDisposed ||
+                button.displayObject == null ||
+                button.displayObject.isDisposed ||
+                !button.onStage ||
+                !button.focusable)
+            {
+                return false;
+            }
+
+            GObject current = button;
+            while (current != null)
+            {
+                if (current.isDisposed ||
+                    current.displayObject == null ||
+                    current.displayObject.isDisposed ||
+                    !current.visible ||
+                    !current.touchable ||
+                    !current.enabled)
+                {
+                    return false;
+                }
+
+                if (ReferenceEquals(current, form.View))
+                {
+                    return true;
+                }
+
+                current = current.parent;
+            }
+
+            return false;
         }
 
         private static DisplayObject MoveAmong(

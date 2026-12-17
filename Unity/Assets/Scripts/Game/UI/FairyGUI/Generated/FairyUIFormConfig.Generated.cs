@@ -12,6 +12,7 @@ namespace Game
         public string CSName { get; }
         public string Desc { get; }
         public string AssetName { get; }
+        public string DescriptorAssetName { get; }
         public string UIGroupName { get; }
         public bool AllowMultiInstance { get; }
         public bool PauseCoveredUIForm { get; }
@@ -19,12 +20,13 @@ namespace Game
         public string ComponentName { get; }
         public bool FullScreen { get; }
 
-        public FairyUIFormConfig(int id, string csName, string desc, string assetName, string uiGroupName, bool allowMultiInstance, bool pauseCoveredUIForm, string packageName, string componentName, bool fullScreen)
+        public FairyUIFormConfig(int id, string csName, string desc, string assetName, string descriptorAssetName, string uiGroupName, bool allowMultiInstance, bool pauseCoveredUIForm, string packageName, string componentName, bool fullScreen)
         {
             Id = id;
             CSName = csName;
             Desc = desc;
             AssetName = assetName;
+            DescriptorAssetName = descriptorAssetName;
             UIGroupName = uiGroupName;
             AllowMultiInstance = allowMultiInstance;
             PauseCoveredUIForm = pauseCoveredUIForm;
@@ -38,15 +40,15 @@ namespace Game
     {
         private static readonly Dictionary<int, FairyUIFormConfig> s_Configs = new Dictionary<int, FairyUIFormConfig>
         {
-            { 1, new FairyUIFormConfig(1, "DialogForm", "对话框", "FairyGUI/Dialog", "Default", true, true, "Package1", "Dialog", false) },
-            { 103, new FairyUIFormConfig(103, "FairyDemoForm", "FairyGUI演示", "FairyGUI/FairyDemoForm", "Default", false, true, "Package1", "MainView", false) },
-            { 104, new FairyUIFormConfig(104, "FairyInventoryForm", "FairyGUI背包界面", "FairyGUI/FairyInventoryForm", "Default", false, false, "Package1", "InventoryView", false) },
-            { 105, new FairyUIFormConfig(105, "FairyItemDetailForm", "FairyGUI物品详情浮动窗口", "FairyGUI/FairyItemDetailForm", "Pop", true, false, "Package1", "ItemDetailWindow", false) },
-            { 106, new FairyUIFormConfig(106, "FairyInventoryOverlayForm", "FairyGUI背包遮罩界面", "FairyGUI/FairyInventoryOverlayForm", "Pop", false, true, "Package1", "InventoryOverlayView", true) },
-            { 107, new FairyUIFormConfig(107, "FairyRuntimeInspectorForm", "运行时调试面板", "FairyGUI/FairyRuntimeInspectorForm", "RuntimeInspector", false, true, "Package1", "RuntimeInspectorView", false) },
-            { 108, new FairyUIFormConfig(108, "FairySettingsForm", "FairyGUI设置界面", "FairyGUI/FairySettingsForm", "Default", false, false, "Package1", "SettingsView", false) },
-            { 109, new FairyUIFormConfig(109, "FairyAchievementForm", "FairyGUI成就界面", "FairyGUI/FairyAchievementForm", "Default", false, false, "Package1", "AchievementView", false) },
-            { 110, new FairyUIFormConfig(110, "FairyHudForm", "FairyGUI战斗HUD覆盖层", "FairyGUI/FairyHudForm", "Pop", false, false, "Package1", "HudView", true) },
+            { 1, new FairyUIFormConfig(1, "DialogForm", "对话框", "FairyGUI/Dialog", "Assets/Res/UI/FairyGUI/Dialog.json", "Default", true, true, "Package1", "Dialog", false) },
+            { 103, new FairyUIFormConfig(103, "FairyDemoForm", "FairyGUI演示", "FairyGUI/FairyDemoForm", "Assets/Res/UI/FairyGUI/FairyDemoForm.json", "Default", false, true, "Package1", "MainView", false) },
+            { 104, new FairyUIFormConfig(104, "FairyInventoryForm", "FairyGUI背包界面", "FairyGUI/FairyInventoryForm", "Assets/Res/UI/FairyGUI/FairyInventoryForm.json", "Default", false, false, "Package1", "InventoryView", false) },
+            { 105, new FairyUIFormConfig(105, "FairyItemDetailForm", "FairyGUI物品详情浮动窗口", "FairyGUI/FairyItemDetailForm", "Assets/Res/UI/FairyGUI/FairyItemDetailForm.json", "Pop", true, false, "Package1", "ItemDetailWindow", false) },
+            { 106, new FairyUIFormConfig(106, "FairyInventoryOverlayForm", "FairyGUI背包遮罩界面", "FairyGUI/FairyInventoryOverlayForm", "Assets/Res/UI/FairyGUI/FairyInventoryOverlayForm.json", "Pop", false, true, "Package1", "InventoryOverlayView", true) },
+            { 107, new FairyUIFormConfig(107, "FairyRuntimeInspectorForm", "运行时调试面板", "FairyGUI/FairyRuntimeInspectorForm", "Assets/Res/UI/FairyGUI/FairyRuntimeInspectorForm.json", "RuntimeInspector", false, true, "Package1", "RuntimeInspectorView", false) },
+            { 108, new FairyUIFormConfig(108, "FairySettingsForm", "FairyGUI设置界面", "FairyGUI/FairySettingsForm", "Assets/Res/UI/FairyGUI/FairySettingsForm.json", "Default", false, false, "Package1", "SettingsView", false) },
+            { 109, new FairyUIFormConfig(109, "FairyAchievementForm", "FairyGUI成就界面", "FairyGUI/FairyAchievementForm", "Assets/Res/UI/FairyGUI/FairyAchievementForm.json", "Default", false, false, "Package1", "AchievementView", false) },
+            { 110, new FairyUIFormConfig(110, "FairyHudForm", "FairyGUI战斗HUD覆盖层", "FairyGUI/FairyHudForm", "Assets/Res/UI/FairyGUI/FairyHudForm.json", "Pop", false, false, "Package1", "HudView", true) },
         };
 
         public static FairyUIFormConfig GetOrDefault(int id)

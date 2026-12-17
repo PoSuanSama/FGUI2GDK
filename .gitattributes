@@ -78,3 +78,23 @@
 *.unity -whitespace
 *.prefab -whitespace
 Unity/Assets/Scripts/Library/FairyGUI/** -whitespace
+
+# FairyGUI deterministic generators write UTF-8 LF and verify outputs byte-for-byte.
+# Pin the LF inputs, outputs, and scripts below so core.autocrlf=true checkouts and
+# `git archive` preserve those bytes; otherwise clean Windows clones report false drift.
+/.gitattributes text eol=lf
+/Design/FairyGUI/ui_config.json text eol=lf
+/Design/FairyGUI/GDK_FGUI/generated/GDKFairyManifest.json text eol=lf
+/Design/FairyGUI/GDK_FGUI/settings/Publish.json text eol=lf
+/Design/FairyGUI/GDK_FGUI/settings/FairyLocalization.json text eol=lf
+/Tools/FairyGUI/Generate-FairyUIFormConfig.ps1 text eol=lf
+/Tools/FairyGUI/Generate-FairyUIFormDescriptors.ps1 text eol=lf
+/Tools/FairyGUI/Generate-FairyLocalizationXml.ps1 text eol=lf
+/Tools/FairyGUI/Generate-FairyPackageBinderRegistry.ps1 text eol=lf
+/Tools/Shell/Verify-GDKGuards.ps1 text eol=lf
+/Unity/Assets/Res/UI/FairyGUI/*.json text eol=lf
+/Unity/Assets/Res/UI/FairyGUI/*_strings_*.xml text eol=lf
+/Unity/Assets/Scripts/Game/UI/FairyGUI/Generated/FairyUIFormConfig.Generated.cs text eol=lf
+/Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/UGFUIFormId.cs text eol=lf
+/Unity/Assets/Scripts/Game/ET/Code/ModelView/Client/Generate/UGF/FairyUIFormComponentRegistry.Generated.cs text eol=lf
+/Unity/Assets/Scripts/Game/Generate/FairyGUI/FairyPackageBinderRegistry.Generated.cs text eol=lf

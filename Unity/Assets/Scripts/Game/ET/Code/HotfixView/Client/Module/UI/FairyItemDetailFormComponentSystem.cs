@@ -97,6 +97,7 @@ namespace ET.Client
         [EntitySystem]
         private static void FairyUIFormOnClose(this FairyItemDetailFormComponent self)
         {
+            ++self.OnCloseCount;
             UIItemDetailWindow view = self.View as UIItemDetailWindow;
             if (view != null)
             {

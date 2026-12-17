@@ -152,6 +152,9 @@ namespace Game
             TextAsset stringsAsset = await GameEntry.Resource.LoadAssetAsync<TextAsset>(
                 assetName,
                 cancellationToken: cancellationToken);
+#if UNITY_EDITOR
+            FairyPackageManager.NotifyAssetLoadedForTesting(assetName, stringsAsset);
+#endif
             try
             {
                 if (stringsAsset == null || stringsAsset.text == null)

@@ -17,6 +17,7 @@ namespace Game
         private readonly FairyUIFormDescriptor m_Descriptor;
         private CancellationTokenRegistration m_OwnerCancellationRegistration;
         private bool m_HasOwnerCancellationRegistration;
+        private Action m_ClosedCallback;
         private bool m_Opened;
         private bool m_Disposed;
 
@@ -53,6 +54,7 @@ namespace Game
         public int DepthInUIGroup { get; private set; }
         public bool PauseCoveredUIForm { get; }
         public bool IsDisposed => m_Disposed;
+        internal bool IsFullScreen => m_Descriptor?.FullScreen ?? false;
 
         public GComponent View => m_View;
         public IFairyUIPresenter Presenter => m_Presenter;
@@ -61,18 +63,20 @@ namespace Game
 
         internal void AttachToGroup(object userData)
         {
-            try
+            m_View.tabStopChildren = true;
+            UIGroup.Helper.AddForm(m_View, 0, !(m_Descriptor?.FullScreen ?? false));
+            SetVisible(false);
+            UIGroup.Add(this);
+        }
+
+        public void AddClosedCallback(Action callback)
+        {
+            if (callback == null)
             {
-                UIGroup.Helper.AddForm(m_View, 0, !(m_Descriptor?.FullScreen ?? false));
-                SetVisible(false);
-                UIGroup.Add(this);
+                throw new ArgumentNullException(nameof(callback));
             }
-            catch
-            {
-                UIGroup.Remove(this);
-                Release(isShutdown: false, userData: userData);
-                throw;
-            }
+
+            m_ClosedCallback += callback;
         }
 
         internal void AttachOwnerCancellation(
@@ -250,7 +254,14 @@ namespace Game
                 TryCleanup(registration.Dispose, ref firstException);
             }
 
+            Action closedCallback = m_ClosedCallback;
+            m_ClosedCallback = null;
             m_Opened = false;
+            if (closedCallback != null)
+            {
+                TryCleanup(closedCallback, ref firstException);
+            }
+
             if (firstException != null)
             {
                 throw firstException;

@@ -108,6 +108,11 @@ foreach ($rawRow in @($rawRows)) {
     $csName = Get-RequiredString $rawRow 'CSName' $context
     $desc = Get-RequiredString $rawRow 'Desc' $context
     $assetName = Get-RequiredString $rawRow 'AssetName' $context
+    $descriptorFileName = [System.IO.Path]::GetFileName($assetName.Replace('\', '/'))
+    if ([string]::IsNullOrWhiteSpace($descriptorFileName)) {
+        throw "$context property 'AssetName' must resolve to a descriptor file name."
+    }
+    $descriptorAssetName = "Assets/Res/UI/FairyGUI/$descriptorFileName.json"
     $groupName = Get-RequiredString $rawRow 'UIGroupName' $context
     $packageName = Get-RequiredString $rawRow 'PackageName' $context
     $componentName = Get-RequiredString $rawRow 'ComponentName' $context
@@ -135,6 +140,7 @@ foreach ($rawRow in @($rawRows)) {
         CSName = $csName
         Desc = $desc
         AssetName = $assetName
+        DescriptorAssetName = $descriptorAssetName
         UIGroupName = $groupName
         AllowMultiInstance = $allowMulti
         PauseCoveredUIForm = $pauseCovered
@@ -166,6 +172,7 @@ $null = $formConfig.AppendLine('        public int Id { get; }')
 $null = $formConfig.AppendLine('        public string CSName { get; }')
 $null = $formConfig.AppendLine('        public string Desc { get; }')
 $null = $formConfig.AppendLine('        public string AssetName { get; }')
+$null = $formConfig.AppendLine('        public string DescriptorAssetName { get; }')
 $null = $formConfig.AppendLine('        public string UIGroupName { get; }')
 $null = $formConfig.AppendLine('        public bool AllowMultiInstance { get; }')
 $null = $formConfig.AppendLine('        public bool PauseCoveredUIForm { get; }')
@@ -173,12 +180,13 @@ $null = $formConfig.AppendLine('        public string PackageName { get; }')
 $null = $formConfig.AppendLine('        public string ComponentName { get; }')
 $null = $formConfig.AppendLine('        public bool FullScreen { get; }')
 $null = $formConfig.AppendLine('')
-$null = $formConfig.AppendLine('        public FairyUIFormConfig(int id, string csName, string desc, string assetName, string uiGroupName, bool allowMultiInstance, bool pauseCoveredUIForm, string packageName, string componentName, bool fullScreen)')
+$null = $formConfig.AppendLine('        public FairyUIFormConfig(int id, string csName, string desc, string assetName, string descriptorAssetName, string uiGroupName, bool allowMultiInstance, bool pauseCoveredUIForm, string packageName, string componentName, bool fullScreen)')
 $null = $formConfig.AppendLine('        {')
 $null = $formConfig.AppendLine('            Id = id;')
 $null = $formConfig.AppendLine('            CSName = csName;')
 $null = $formConfig.AppendLine('            Desc = desc;')
 $null = $formConfig.AppendLine('            AssetName = assetName;')
+$null = $formConfig.AppendLine('            DescriptorAssetName = descriptorAssetName;')
 $null = $formConfig.AppendLine('            UIGroupName = uiGroupName;')
 $null = $formConfig.AppendLine('            AllowMultiInstance = allowMultiInstance;')
 $null = $formConfig.AppendLine('            PauseCoveredUIForm = pauseCoveredUIForm;')
@@ -198,6 +206,7 @@ foreach ($row in $rows) {
         (ConvertTo-CSharpLiteral $row.CSName) + ', ' +
         (ConvertTo-CSharpLiteral $row.Desc) + ', ' +
         (ConvertTo-CSharpLiteral $row.AssetName) + ', ' +
+        (ConvertTo-CSharpLiteral $row.DescriptorAssetName) + ', ' +
         (ConvertTo-CSharpLiteral $row.UIGroupName) + ', ' +
         $row.AllowMultiInstance.ToString().ToLowerInvariant() + ', ' +
         $row.PauseCoveredUIForm.ToString().ToLowerInvariant() + ', ' +

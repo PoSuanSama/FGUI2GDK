@@ -9,7 +9,7 @@ This page describes the contracts that are actually wired today. Historical pres
 - `UIComponentSystem` installs the `UIComponentFairyUIBridge` delegates on `Awake`, and closes/cancels all pending and owned forms on `Destroy`. After every `await`, hold the owner by `EntityRef<UIComponent>` and check availability before using it.
 - `CloseFairyUIForm(owner, serialId)` and `RefocusFairyUIForm(owner, serialId, userData)` operate only on serials recorded in that owner's `OwnedFairyUIForms`; never close another owner's pooled form by raw serial.
 - `FairyUIManager.OpenFairyUIFormAsync` requires an explicit per-open Component presenter factory. It never falls back to a class presenter. The factory is created by `UIComponentSystem` from `FairyUIFormComponentRegistry`.
-- Only `FairyGUIBootstrap` registers component factories, bridge delegates, package preparation, and group names. A new UI ID must be registered there and in [ui_config.json](../../../Design/FairyGUI/ui_config.json).
+- Form registrations are data-driven: declare the UI in [ui_config.json](../../../Design/FairyGUI/ui_config.json), run `Generate-FairyUIFormConfig.ps1`, and let `FairyGUIBootstrap.InitializeAsync()` call the generated `FairyUIFormComponentRegistryGenerated.RegisterAll()`. `FairyGUIBootstrap` itself only wires runtime bridges, package preparation, and standard group names; do not hand-edit generated registration code.
 
 ## Form Lifecycle Contract
 
@@ -41,12 +41,12 @@ This page describes the contracts that are actually wired today. Historical pres
 
 - `FairyUIManager.ETRuntimeShutdownCompleted` is a one-shot event for a completed ET runtime shutdown; `NotifyETRuntimeShutdownCompleted()` drains it and stops on subscriber failures (aggregated).
 - Runner shutdown order: `OnShutdown` -> `World.Dispose()` -> `FairyUIManager.Shutdown()` -> `NotifyETRuntimeShutdownCompleted()`.
-- `FairyGUIBootstrap.InitializeAsync()` records a lifecycle generation, registers the component factories, installs the bridge delegates and package preparation, initializes input/sound/UI manager, loads the host config, and ensures the standard groups. All awaits re-check the generation and throw `OperationCanceledException` when a newer lifecycle started.
+- `FairyGUIBootstrap.InitializeAsync()` is synchronous (`UniTask.CompletedTask` with no generation counter): it subscribes to the shutdown-completed event, calls the generated `RegisterAll()`, installs the package preparation delegate, initializes the UI manager, sound bridge, input service, and standard groups, then marks itself initialized. `FairyUIManager.Initialize()` is idempotent; runtime shutdown resets bootstrap's `s_Initialized` flag through `HandleETRuntimeShutdownCompleted`.
 - On lifecycle reset, `FairyGUIBootstrap` clears its factory registry, resets `UIComponentFairyUIBridge`, and unsets its `PreparePackage` delegate only if it still owns it. `FairyUIManager.Shutdown()` clears pending opens, closes forms, detaches events, and shuts down input, sound, localization warm state, and packages in that order.
 
 ## Runtime Guards
 
-Run `pwsh -NoProfile -File Tools/Shell/Verify-GDKGuards.ps1` after touching these contracts. It runs the analyzer test harness, checks generated UI config drift, and validates the change set.
+Run `pwsh -NoProfile -File Tools/Shell/Verify-GDKGuards.ps1` after touching these contracts. It runs the analyzer test harness, checks generated UI config and descriptor drift, and validates the change set (`-SkipGuard` only skips the final change-path guard).
 
 | Rule | Contract |
 | --- | --- |

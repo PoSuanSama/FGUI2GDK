@@ -43,6 +43,13 @@ namespace Game
             string,
             CancellationToken,
             UniTask<TextAsset>> DescriptorLoaderOverride;
+        internal static Action<string, UnityEngine.Object> AssetLoadedForTesting;
+        internal static Action<UnityEngine.Object> AssetUnloadedForTesting;
+
+        internal static void NotifyAssetLoadedForTesting(string assetPath, UnityEngine.Object asset)
+        {
+            AssetLoadedForTesting?.Invoke(assetPath, asset);
+        }
 #endif
 
         internal static async UniTask<FairyPackageLease> AcquireAsync(

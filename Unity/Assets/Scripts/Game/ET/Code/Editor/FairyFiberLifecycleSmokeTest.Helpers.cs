@@ -84,7 +84,8 @@ namespace ET
                                 owner.ChildrenCount() != 1 ||
                                 root.ComponentsCount() != rootComponentBaseline + 1 ||
                                 uiManager.GetAllLoadedUIForms().Length != baseline.LoadedForms ||
-                                uiManager.GetAllLoadingUIFormSerialIds().Length != baseline.LoadingForms ||
+                                uiManager.LoadingUIFormCount != baseline.LoadingForms + 1 ||
+                                !uiManager.IsLoadingUIForm(DemoAsset) ||
                                 UIPackage.GetByName("Package1") == null)
                             {
                                 throw new InvalidOperationException(
@@ -206,7 +207,7 @@ namespace ET
                     root.ComponentsCount() != rootComponentBaseline + 1 ||
                     !uiManager.HasUIForm(serialId) ||
                     uiManager.GetAllLoadedUIForms().Length != baseline.LoadedForms + 1 ||
-                    uiManager.IsLoadingUIForm(serialId) ||
+                    uiManager.LoadingUIFormCount != baseline.LoadingForms ||
                     !context.IsAlive ||
                     context.Form != form ||
                     context.SerialId != serialId ||
@@ -249,7 +250,7 @@ namespace ET
                     $"opened pressure iteration {iteration} ({(removeFiber ? "Fiber Remove" : "owner Dispose")})",
                     removeFiber);
 
-                if (uiManager.HasUIForm(serialId) || uiManager.IsLoadingUIForm(serialId))
+                if (uiManager.HasUIForm(serialId) || uiManager.LoadingUIFormCount != baseline.LoadingForms)
                 {
                     throw new InvalidOperationException(
                         $"Opened pressure iteration {iteration} left serial {serialId} in GF loaded/loading state.");
@@ -268,7 +269,7 @@ namespace ET
         {
             return new FairyRuntimeBaseline(
                 uiManager.GetAllLoadedUIForms().Length,
-                uiManager.GetAllLoadingUIFormSerialIds().Length,
+                uiManager.LoadingUIFormCount,
                 GRoot.inst?.numChildren ?? 0,
                 UIPackage.GetByName("Package1"),
                 FairyPackageManager.GetDiagnostics(),
@@ -324,7 +325,7 @@ namespace ET
                 ? ReferenceEquals(currentPackage, baseline.Package)
                 : (currentPackage != null) == (baseline.Package != null);
             if (uiManager.GetAllLoadedUIForms().Length != baseline.LoadedForms ||
-                uiManager.GetAllLoadingUIFormSerialIds().Length != baseline.LoadingForms ||
+                uiManager.LoadingUIFormCount != baseline.LoadingForms ||
                 (GRoot.inst?.numChildren ?? 0) != baseline.RootChildren ||
                 FairyInventoryFlow.OpenDetailCount != baseline.DetailCount ||
                 !packageMatches ||
@@ -337,7 +338,7 @@ namespace ET
                 throw new InvalidOperationException(
                     $"{phase} did not return FairyGUI global state to baseline: " +
                     $"loaded/loading/root/detail={uiManager.GetAllLoadedUIForms().Length}/" +
-                    $"{uiManager.GetAllLoadingUIFormSerialIds().Length}/{GRoot.inst?.numChildren ?? 0}/" +
+                    $"{uiManager.LoadingUIFormCount}/{GRoot.inst?.numChildren ?? 0}/" +
                     $"{FairyInventoryFlow.OpenDetailCount}, package-ref=" +
                     $"{packageMatches}, " +
                     $"diagnostics={diagnostics.Count}/{baseline.PackageDiagnostics.Count}.");
@@ -432,7 +433,7 @@ namespace ET
         {
             for (int frame = 0; frame < 120; frame++)
             {
-                if (!uiManager.HasUIForm(serialId) && !uiManager.IsLoadingUIForm(serialId))
+                if (!uiManager.HasUIForm(serialId))
                 {
                     return;
                 }
@@ -465,10 +466,13 @@ namespace ET
             }
 
             IReadOnlyList<FairyPackageDiagnostic> remaining = FairyPackageManager.GetDiagnostics();
+            string remainingDetails = string.Join("; ", remaining.Select(item =>
+                $"{item.Name} status={item.Status} generation={item.Generation} refs={item.ReferenceCount} assets={item.LoadedAssetCount} pinned={item.IsPinned} error={item.LastError}"));
             throw new InvalidOperationException(
                 $"FairyGUI package diagnostics did not return to the timing-test baseline. " +
                 $"Expected entries/registered={expected.Count}/{expectedPackageRegistered}, " +
-                $"actual entries/registered={remaining.Count}/{UIPackage.GetByName("Package1") != null}.");
+                $"actual entries/registered={remaining.Count}/{UIPackage.GetByName("Package1") != null}. " +
+                $"Actual packages: [{remainingDetails}].");
         }
 
         private static bool FairyPackageDiagnosticsMatch(
@@ -506,4 +510,3 @@ namespace ET
         }
     }
 }
-

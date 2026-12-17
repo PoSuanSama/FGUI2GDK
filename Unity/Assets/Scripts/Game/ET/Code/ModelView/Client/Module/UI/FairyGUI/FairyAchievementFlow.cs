@@ -4,13 +4,11 @@ namespace ET.Client
 {
     public static class FairyAchievementFlow
     {
-        private const string Descriptor = "Assets/Res/UI/FairyGUI/FairyAchievementForm.json";
-
-        public static UniTask OpenAsync(UIComponent owner)
+        public static async UniTask OpenAsync(UIComponent owner)
         {
-            return FairyFormFlow.OpenSingleInstanceAsync(
+            FairyFormFlow.ValidateOwner(owner);
+            await FairyFormFlow.OpenSingleInstanceAsync(
                 owner,
-                Descriptor,
                 UGFUIFormId.FairyAchievementForm,
                 new FairyAchievementOpenData(owner));
         }

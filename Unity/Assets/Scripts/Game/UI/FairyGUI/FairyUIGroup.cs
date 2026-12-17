@@ -6,7 +6,7 @@ namespace Game
 {
     /// <summary>
     /// 纯 C# 界面组：持有该组的窗体栈与安全区布局容器。
-    /// 链表从头到尾即从顶层到底层；层次、暂停与覆盖状态只在这里统一重算。
+    /// 链表从头到尾即从顶层到底层；全屏层始终位于安全区层之上，与 Helper 的显示树一致。
     /// </summary>
     public sealed class FairyUIGroup
     {
@@ -45,7 +45,7 @@ namespace Game
             }
 
             Entry entry = new Entry(form);
-            entry.Node = m_Entries.AddFirst(entry);
+            entry.Node = InsertAtTopOfLayer(entry, form.IsFullScreen);
             m_EntriesByForm.Add(form, entry);
         }
 
@@ -85,19 +85,61 @@ namespace Game
             }
 
             m_Entries.Remove(entry.Node);
-            entry.Node = m_Entries.AddFirst(entry);
+            entry.Node = InsertAtTopOfLayer(entry, form.IsFullScreen);
             return true;
         }
 
+        internal FairyUIForm TopActiveForm
+        {
+            get
+            {
+                LinkedListNode<Entry> node = m_Entries.First;
+                while (node != null)
+                {
+                    if (node.Value.Active)
+                    {
+                        return node.Value.Form;
+                    }
+
+                    node = node.Next;
+                }
+
+                return null;
+            }
+        }
+
+        internal bool IsInteractive(FairyUIForm form)
+        {
+            return form != null &&
+                m_EntriesByForm.TryGetValue(form, out Entry entry) &&
+                entry.Active &&
+                !entry.Paused &&
+                !entry.Covered;
+        }
+
+        private LinkedListNode<Entry> InsertAtTopOfLayer(Entry entry, bool fullScreen)
+        {
+            if (fullScreen)
+            {
+                return m_Entries.AddFirst(entry);
+            }
+
+            LinkedListNode<Entry> node = m_Entries.First;
+            while (node != null && node.Value.Form.IsFullScreen)
+            {
+                node = node.Next;
+            }
+
+            return node == null ? m_Entries.AddLast(entry) : m_Entries.AddBefore(node, entry);
+        }
+
         /// <summary>
-        /// 从顶层到底层重算深度、暂停与覆盖状态。被 PauseCoveredUIForm 的窗体
-        /// 永久暂停其下所有窗体；其余每个窗体只暂停紧邻其下的那一层。
+        /// 按全局显示顺序从顶层到底层重算本组的深度、暂停与覆盖状态。
+        /// pause 会一直传递到全局最底层，cover 对首个活跃窗体以下的全部窗体生效。
         /// </summary>
-        public void Refresh()
+        internal void Refresh(ref bool pause, ref bool cover)
         {
             Helper.SetDepth(Depth);
-            bool pause = false;
-            bool cover = false;
             int depth = m_Entries.Count;
             LinkedListNode<Entry> node = m_Entries.First;
             while (node != null)

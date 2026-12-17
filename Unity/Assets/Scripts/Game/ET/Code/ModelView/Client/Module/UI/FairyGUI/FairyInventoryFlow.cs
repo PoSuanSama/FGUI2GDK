@@ -7,9 +7,6 @@ namespace ET.Client
 {
     public static class FairyInventoryFlow
     {
-        private const string InventoryDescriptor = "Assets/Res/UI/FairyGUI/FairyInventoryForm.json";
-        private const string OverlayDescriptor = "Assets/Res/UI/FairyGUI/FairyInventoryOverlayForm.json";
-
         [global::ET.StaticField]
         private static readonly Dictionary<int, FairyUIForm> s_DetailForms = new Dictionary<int, FairyUIForm>();
         [global::ET.StaticField]
@@ -24,30 +21,16 @@ namespace ET.Client
 
         public static async UniTask OpenInventoryAsync(UIComponent owner)
         {
-            ValidateOwner(owner);
-            FairyUIForm existing = FairyUIManager.Instance.GetUIForm(InventoryDescriptor);
-            if (existing != null)
-            {
-                if (!UIComponentFairyUIBridge.RefocusBySerialId(owner, existing.SerialId))
-                {
-                    throw new InvalidOperationException(
-                        $"FairyGUI inventory serial '{existing.SerialId}' belongs to another ET UI owner.");
-                }
-
-                return;
-            }
-
-            FairyInventoryOpenData openData = new FairyInventoryOpenData(owner);
-            FairyUIForm uiForm = await UIComponentFairyUIBridge.OpenAsync(
+            FairyFormFlow.ValidateOwner(owner);
+            await FairyFormFlow.OpenSingleInstanceAsync(
                 owner,
                 UGFUIFormId.FairyInventoryForm,
-                openData);
-            openData.Attach(uiForm);
+                new FairyInventoryOpenData(owner));
         }
 
         public static async UniTask OpenDetailAsync(UIComponent owner, FairyInventoryItemData item)
         {
-            ValidateOwner(owner);
+            FairyFormFlow.ValidateOwner(owner);
             int token = ++s_NextDetailToken;
             FairyItemDetailOpenData openData = new FairyItemDetailOpenData(owner, item, token);
             FairyUIForm uiForm = await UIComponentFairyUIBridge.OpenAsync(
@@ -67,35 +50,17 @@ namespace ET.Client
 
         public static async UniTask OpenOverlayAsync(UIComponent owner)
         {
-            ValidateOwner(owner);
-            FairyUIForm existing = FairyUIManager.Instance.GetUIForm(OverlayDescriptor);
-            if (existing != null)
-            {
-                if (!UIComponentFairyUIBridge.RefocusBySerialId(owner, existing.SerialId))
-                {
-                    throw new InvalidOperationException(
-                        $"FairyGUI overlay serial '{existing.SerialId}' belongs to another ET UI owner.");
-                }
-
-                return;
-            }
-
-            FairyInventoryOverlayOpenData openData = new FairyInventoryOverlayOpenData(owner);
-            FairyUIForm uiForm = await UIComponentFairyUIBridge.OpenAsync(
+            FairyFormFlow.ValidateOwner(owner);
+            await FairyFormFlow.OpenSingleInstanceAsync(
                 owner,
                 UGFUIFormId.FairyInventoryOverlayForm,
-                openData);
-            openData.Attach(uiForm);
+                new FairyInventoryOverlayOpenData(owner));
         }
 
+        /// <summary>沿用统一关闭入口：只关闭该打开数据对应的窗体实例。</summary>
         public static void Close(FairyFormInstanceData openData)
         {
-            FairyUIForm uiForm = openData?.UIForm;
-            UIComponent owner = openData?.Owner;
-            if (uiForm != null && owner != null)
-            {
-                UIComponentFairyUIBridge.CloseBySerialId(owner, uiForm.SerialId);
-            }
+            FairyFormFlow.Close(openData);
         }
 
         public static void Refocus(FairyItemDetailOpenData openData)
@@ -133,14 +98,6 @@ namespace ET.Client
                 {
                     UIComponentFairyUIBridge.CloseBySerialId(owner, uiForm.SerialId);
                 }
-            }
-        }
-
-        private static void ValidateOwner(UIComponent owner)
-        {
-            if (owner == null || owner.IsDisposed)
-            {
-                throw new ObjectDisposedException(nameof(UIComponent));
             }
         }
     }

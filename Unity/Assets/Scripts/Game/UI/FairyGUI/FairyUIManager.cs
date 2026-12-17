@@ -33,6 +33,12 @@ namespace Game
         /// 只影响下一次打开；Player 构建不编译。
         /// </summary>
         public static Action<IFairyUIPresenter> AfterViewReadyForTesting;
+
+        /// <summary>
+        /// Editor 回归测试专用的每次打开钩子：在 pending 登记之后、读取 descriptor 之前等待。
+        /// 不消耗、不改变真实打开流程；Player 构建不编译。
+        /// </summary>
+        internal static Func<string, CancellationToken, UniTask> BeforeDescriptorLoadForTesting;
 #endif
 
         public const int DesignResolutionX = 1280;
@@ -152,6 +158,15 @@ namespace Game
             return false;
         }
 
+        /// <summary>
+        /// 真实挂起中的窗体打开数量。窗体成功挂入分组前不会分配 serialId。
+        /// </summary>
+        public int LoadingUIFormCount => m_PendingOpenAssets.Count;
+
+        /// <summary>
+        /// 保留 GF 风格签名。serialId 只在窗体加载完成并挂入分组时分配，
+        /// 因此加载阶段不存在可按 serialId 查询的窗体，此方法始终返回 false。
+        /// </summary>
         public bool IsLoadingUIForm(int serialId) => false;
 
         public bool IsLoadingUIForm(string assetName)
@@ -191,6 +206,9 @@ namespace Game
             return new List<FairyUIForm>(m_LoadedForms.Values).ToArray();
         }
 
+        /// <summary>
+        /// 保留 GF 风格签名；加载阶段没有 serialId，需要加载中数量时请使用 <see cref="LoadingUIFormCount"/>。
+        /// </summary>
         public int[] GetAllLoadingUIFormSerialIds() => Array.Empty<int>();
 
         public void CloseUIForm(int serialId)
@@ -230,8 +248,11 @@ namespace Game
                 throw new GameFrameworkException($"Can not find UI form '{form.SerialId}'.");
             }
 
-            group.Refresh();
-            form.OnRefocus(userData);
+            RefreshWindows();
+            if (group.IsInteractive(form))
+            {
+                form.OnRefocus(userData);
+            }
         }
 
         public int UIGroupCount => m_Groups.Count;
@@ -358,9 +379,44 @@ namespace Game
                 }
                 finally
                 {
-                    group?.Refresh();
+                    RefreshWindows();
                 }
             }
+        }
+
+        /// <summary>
+        /// 按全局视觉顺序（组深度、同等深度组名、组内分层栈）从顶层到底层重算所有窗体状态。
+        /// 顶层变化后同步让输入服务恢复有效焦点。
+        /// </summary>
+        private void RefreshWindows()
+        {
+            bool pause = false;
+            bool cover = false;
+            List<FairyUIGroup> groups = GetGroupsBottomToTop();
+            for (int i = groups.Count - 1; i >= 0; i--)
+            {
+                groups[i].Refresh(ref pause, ref cover);
+            }
+
+            if (m_Initialized)
+            {
+                FairyInputService.Instance.OnWindowStackChanged();
+            }
+        }
+
+        internal FairyUIForm FindTopActiveForm()
+        {
+            List<FairyUIGroup> groups = GetGroupsBottomToTop();
+            for (int i = groups.Count - 1; i >= 0; i--)
+            {
+                FairyUIForm top = groups[i].TopActiveForm;
+                if (top != null)
+                {
+                    return top;
+                }
+            }
+
+            return null;
         }
 
         private void UpdateForms(float elapseSeconds, float realElapseSeconds)
@@ -385,14 +441,7 @@ namespace Game
             }
 
             Container rootContainer = root.container;
-            List<FairyUIGroup> groups = new List<FairyUIGroup>(m_Groups.Values);
-            groups.Sort((left, right) =>
-            {
-                int depthComparison = left.Depth.CompareTo(right.Depth);
-                return depthComparison != 0
-                    ? depthComparison
-                    : string.CompareOrdinal(left.Name, right.Name);
-            });
+            List<FairyUIGroup> groups = GetGroupsBottomToTop();
 
             int firstIndex = rootContainer.numChildren;
             foreach (FairyUIGroup group in groups)
@@ -408,6 +457,19 @@ namespace Game
             {
                 rootContainer.SetChildIndex(groups[i].Helper.Container, firstIndex + i);
             }
+        }
+
+        private List<FairyUIGroup> GetGroupsBottomToTop()
+        {
+            List<FairyUIGroup> groups = new List<FairyUIGroup>(m_Groups.Values);
+            groups.Sort((left, right) =>
+            {
+                int depthComparison = left.Depth.CompareTo(right.Depth);
+                return depthComparison != 0
+                    ? depthComparison
+                    : string.CompareOrdinal(left.Name, right.Name);
+            });
+            return groups;
         }
 
         private void EnsureInitialized([CallerMemberName] string member = null)
